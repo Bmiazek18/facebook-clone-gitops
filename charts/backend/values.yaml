@@ -226,4 +226,4 @@ vllmPersistence:
   accessMode: ReadWriteOnce
   storageClass: local-path
 istio:
-  enabled: false
+  enabled: true
