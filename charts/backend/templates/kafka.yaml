@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
@@ -8,6 +8,7 @@ metadata:
   labels:
     app: kafka
 spec:
+  serviceName: kafka-kafka-bootstrap
   replicas: 1
   selector:
     matchLabels:
@@ -40,6 +41,8 @@ spec:
               value: "1@localhost:9093"
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
               value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+            - name: KAFKA_LOG_DIRS
+              value: "/var/lib/kafka/data"
             - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
               value: "1"
             - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
@@ -49,20 +52,38 @@ spec:
             - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
               value: "0"
             - name: KAFKA_NUM_PARTITIONS
-              value: "1"
+              value: "{{ .Values.kafka.partitions | default 3 | quote }}"
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
               value: "true"
             - name: CLUSTER_ID
               value: "4L622nShTZaJguTmggiznA"
             - name: KAFKA_JVM_PERFORMANCE_OPTS
-              value: "-Xmx256m -Xms128m"
+              value: "-Xmx512m -Xms256m"
           resources:
             requests:
-              cpu: 50m
-              memory: 192Mi
+              cpu: 100m
+              memory: 512Mi
             limits:
-              cpu: 500m
-              memory: 384Mi
+              cpu: 1000m
+              memory: 1024Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+  {{- if .Values.kafka.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: {{ .Values.kafka.persistence.storageClass | default "local-path" | quote }}
+        resources:
+          requests:
+            storage: {{ .Values.kafka.persistence.size | default "10Gi" | quote }}
+  {{- else }}
+      volumes:
+        - name: data
+          emptyDir: {}
+  {{- end }}
 ---
 apiVersion: v1
 kind: Service

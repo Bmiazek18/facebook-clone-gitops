@@ -227,3 +227,11 @@ vllmPersistence:
   storageClass: local-path
 istio:
   enabled: true
+
+kafka:
+  enabled: true
+  partitions: 3
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: local-path
