@@ -1,0 +1,172 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debezium-connect
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    app: debezium-connect
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debezium-connect
+  template:
+    metadata:
+      labels:
+        app: debezium-connect
+    spec:
+      containers:
+        - name: debezium-connect
+          image: debezium/connect:2.7.3.Final
+          ports:
+            - name: http-connect
+              containerPort: 8083
+          env:
+            - name: BOOTSTRAP_SERVERS
+              value: "kafka-kafka-bootstrap:9092"
+            - name: GROUP_ID
+              value: "debezium-cdc-cluster"
+            - name: CONFIG_STORAGE_TOPIC
+              value: "debezium_configs"
+            - name: OFFSET_STORAGE_TOPIC
+              value: "debezium_offsets"
+            - name: STATUS_STORAGE_TOPIC
+              value: "debezium_statuses"
+            - name: CONFIG_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: OFFSET_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: STATUS_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: KEY_CONVERTER
+              value: "org.apache.kafka.connect.json.JsonConverter"
+            - name: VALUE_CONVERTER
+              value: "org.apache.kafka.connect.json.JsonConverter"
+            - name: ENABLE_DEBEZIUM_SCRIPTING
+              value: "true"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /connectors
+              port: 8083
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: debezium-connect
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  selector:
+    app: debezium-connect
+  ports:
+    - name: http
+      port: 8083
+      targetPort: 8083
+  type: ClusterIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: debezium-connectors-config
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+data:
+  user-outbox.json: |
+    {
+      "name": "user-outbox-connector",
+      "config": {
+        "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+        "tasks.max": "1",
+        "plugin.name": "pgoutput",
+        "database.hostname": "postgresql-user",
+        "database.port": "5432",
+        "database.user": "postgres",
+        "database.password": {{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | default "change-me-secure-password" | quote }},
+        "database.dbname": "users_db",
+        "topic.prefix": "cdc_user",
+        "table.include.list": "public.outbox_messages",
+        "tombstones.on.delete": "false",
+        "transforms": "outbox",
+        "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+        "transforms.outbox.route.topic.replacement": "user.events",
+        "transforms.outbox.table.fields.additional.placement": "event_type:header:eventType"
+      }
+    }
+  feed-outbox.json: |
+    {
+      "name": "feed-outbox-connector",
+      "config": {
+        "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+        "tasks.max": "1",
+        "plugin.name": "pgoutput",
+        "database.hostname": "postgresql-feed",
+        "database.port": "5432",
+        "database.user": "postgres",
+        "database.password": {{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | default "change-me-secure-password" | quote }},
+        "database.dbname": "feed_db",
+        "topic.prefix": "cdc_feed",
+        "table.include.list": "public.feed_outbox_messages",
+        "tombstones.on.delete": "false",
+        "transforms": "outbox",
+        "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+        "transforms.outbox.route.topic.replacement": "feed.events",
+        "transforms.outbox.table.fields.additional.placement": "event_type:header:eventType"
+      }
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: debezium-register-connectors
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      volumes:
+        - name: connectors-config
+          configMap:
+            name: debezium-connectors-config
+      containers:
+        - name: register-connectors
+          image: curlimages/curl:8.7.1
+          volumeMounts:
+            - name: connectors-config
+              mountPath: /config
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Waiting for Debezium Connect to become available..."
+              until curl -s http://debezium-connect:8083/connectors > /dev/null; do
+                echo "Debezium Connect is not ready yet. Retrying in 3 seconds..."
+                sleep 3
+              done
+              echo "Debezium Connect is ready! Registering Outbox connectors..."
+              
+              for f in /config/*.json; do
+                echo "Registering connector from $f..."
+                curl -i -X POST -H "Accept:application/json" -H "Content-Type:application/json" \
+                  http://debezium-connect:8083/connectors/ -d @"$f" || true
+              done
+              
+              echo "Listing active connectors:"
+              curl -s http://debezium-connect:8083/connectors
+              echo "Debezium Outbox connectors registered successfully!"
