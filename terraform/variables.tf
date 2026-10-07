@@ -47,14 +47,32 @@ variable "container_cores" {
 
 variable "container_memory" {
   type        = number
-  description = "Pamięć RAM (MB) przydzielona do kontenera LXC"
-  default     = 26624
+  description = "Pamięć RAM (MB) przydzielona do kontenera LXC (28 GB = 28672 MB)"
+  default     = 28672
 }
 
 variable "container_swap" {
   type        = number
   description = "Pamięć SWAP (MB) przydzielona do kontenera LXC"
   default     = 8192
+}
+
+variable "container_datastore_id" {
+  type        = string
+  description = "Identyfikator magazynu danych w Proxmox (datastore) dla dysku LXC"
+  default     = "local-lvm"
+}
+
+variable "container_disk_size" {
+  type        = number
+  description = "Rozmiar dysku (GB) przydzielonego do kontenera LXC"
+  default     = 100
+}
+
+variable "container_network_bridge" {
+  type        = string
+  description = "Mostek sieciowy Proxmox przypisany do interfejsu eth0"
+  default     = "vmbr0"
 }
 
 variable "gateway_ip" {

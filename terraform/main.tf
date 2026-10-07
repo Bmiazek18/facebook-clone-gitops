@@ -37,8 +37,8 @@ resource "proxmox_virtual_environment_container" "k3s_cluster" {
   }
 
   disk {
-    datastore_id = "local-lvm"
-    size         = 100
+    datastore_id = var.container_datastore_id
+    size         = var.container_disk_size
   }
 
   operating_system {
@@ -47,7 +47,8 @@ resource "proxmox_virtual_environment_container" "k3s_cluster" {
   }
 
   network_interface {
-    name = "eth0"
+    name   = "eth0"
+    bridge = var.container_network_bridge
   }
 
   startup {
