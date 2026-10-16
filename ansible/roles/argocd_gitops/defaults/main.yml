@@ -8,5 +8,7 @@ argocd_http_nodeport: 30080
 argocd_https_nodeport: 30443
 cloudflare_tunnel_token: ""
 github_repo_url: "https://github.com/Bmiazek18/Facebook-clone1.git"
+gitops_repo_url: "https://github.com/Bmiazek18/facebook-clone-gitops.git"
 github_repo_username: ""
 github_webhook_secret: "{{ lookup('env', 'GITHUB_WEBHOOK_SECRET') | default('', true) }}"
+

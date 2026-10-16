@@ -112,9 +112,9 @@
       spec:
         project: default
         source:
-          repoURL: '{{ github_repo_url }}'
-          targetRevision: HEAD
-          path: 'infra/argocd'
+          repoURL: '{{ gitops_repo_url }}'
+          targetRevision: main
+          path: 'argocd'
         destination:
           server: 'https://kubernetes.default.svc'
           namespace: 'argocd'
