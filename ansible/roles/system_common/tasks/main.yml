@@ -27,3 +27,7 @@
   loop:
     - { src: '/dev/null', dest: '/dev/kmsg' }
     - { src: '/bin/true', dest: '/sbin/modprobe' }
+
+- name: Configure VM OpenTelemetry Collector (systemd)
+  ansible.builtin.import_tasks: otel_collector.yml
+
