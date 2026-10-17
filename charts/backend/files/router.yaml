@@ -1,20 +1,29 @@
-# router.yaml
 supergraph:
   listen: 0.0.0.0:4000
   path: /graphql
-  introspection: true
+  introspection: "${env.APOLLO_INTROSPECTION:-false}"
 
 cors:
-  allow_any_origin: true
+  allow_any_origin: "${env.APOLLO_CORS_ALLOW_ALL:-false}"
+  origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+    - "https://facebook-clone.local"
+  allow_credentials: true
 
 sandbox:
-  enabled: true
+  enabled: "${env.APOLLO_SANDBOX_ENABLED:-false}"
 
 homepage:
   enabled: false
 
 include_subgraph_errors:
-  all: true
+  all: "${env.APOLLO_INCLUDE_SUBGRAPH_ERRORS:-false}"
+
+limits:
+  max_depth: 10
+  max_height: 200
+  max_aliases: 30
 
 health_check:
   listen: 0.0.0.0:8088
@@ -24,24 +33,40 @@ health_check:
 headers:
   all:
     request:
-      - propagate:
-          named: "Authorization"
-      - propagate:
-          named: "traceparent"
-      - propagate:
-          named: "tracestate"
-      - propagate:
-          named: "baggage"
-      - propagate:
-          named: "x-request-id"
-      - propagate:
-          named: "x-correlation-id"
+      operations:
+        - propagate:
+            named: "Authorization"
+        - propagate:
+            named: "traceparent"
+        - propagate:
+            named: "tracestate"
+        - propagate:
+            named: "baggage"
+        - propagate:
+            named: "x-request-id"
+        - propagate:
+            named: "x-correlation-id"
 
 rhai:
   scripts: "/dist/config"
   main: "main.rhai"
 
-plugins:
-  custom.jwt_auth:
-    jwks_url: "http://keycloak-service:8080/realms/facebook-clone/protocol/openid-connect/certs"
-    issuer: "https://auth.lab-bm.com/realms/facebook-clone"
+telemetry:
+  instrumentation:
+    spans:
+      router:
+        attributes:
+          http.route: true
+      subgraph:
+        all:
+          attributes:
+            http.route: true
+  exporters:
+    tracing:
+      otlp:
+        enabled: true
+        endpoint: "${env.OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}"
+
+
+
+
