@@ -31,3 +31,7 @@
 - name: Configure VM OpenTelemetry Collector (systemd)
   ansible.builtin.import_tasks: otel_collector.yml
 
+- name: Setup eBPF and BPF LSM Host Prerequisites
+  ansible.builtin.import_tasks: ebpf_prerequisites.yml
+
+
