@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "sockops-accelerator-common",
+    "sockops-accelerator",
+    "xtask",
+]
+default-members = ["sockops-accelerator-common", "sockops-accelerator", "xtask"]
+resolver = "2"
