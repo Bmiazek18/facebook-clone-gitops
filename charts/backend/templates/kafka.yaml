@@ -52,7 +52,7 @@ spec:
             - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
               value: "0"
             - name: KAFKA_NUM_PARTITIONS
-              value: "{{ .Values.kafka.partitions | default 3 | quote }}"
+              value: {{ .Values.kafka.partitions | default 3 | quote }}
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
               value: "true"
             - name: CLUSTER_ID
