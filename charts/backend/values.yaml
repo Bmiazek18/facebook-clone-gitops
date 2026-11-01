@@ -105,6 +105,9 @@ config:
 secrets:
   SPRING_DATASOURCE_USERNAME: postgres
   SPRING_DATASOURCE_PASSWORD: "change-me-secure-password"
+  POSTGRES_USER_APP_PASSWORD: "change-me-secure-password"
+  POSTGRES_FEED_APP_PASSWORD: "change-me-secure-password"
+  POSTGRES_NOTIFICATION_APP_PASSWORD: "change-me-secure-password"
   CLICKHOUSE_USER: default
   CLICKHOUSE_PASSWORD: default_password
   NEO4J_USER: neo4j

@@ -1,0 +1,127 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-role-provisioner
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  labels:
+    app.kubernetes.io/name: postgres-role-provisioner
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: postgres-role-provisioner
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: provisioner
+          image: postgres:17-alpine
+          env:
+            - name: PGCONNECT_TIMEOUT
+              value: "5"
+            - name: USER_DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+            - name: FEED_DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-feed-secret
+                  key: password
+            - name: NOTIF_DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-notifications-secret
+                  key: password
+            - name: USER_APP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-user-app-secret
+                  key: password
+            - name: FEED_APP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-feed-app-secret
+                  key: password
+            - name: NOTIF_APP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-notifications-app-secret
+                  key: password
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "Provisioning application database roles (Least Privilege)..."
+
+              # 1. users_db -> user_app
+              echo "Provisioning user_app in postgresql-user..."
+              PGPASSWORD="$USER_DB_PASS" psql -h postgresql-user.apps.svc.cluster.local -U postgres -d users_db -v ON_ERROR_STOP=1 <<-EOSQL
+                DO \$\$
+                BEGIN
+                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'user_app') THEN
+                    CREATE ROLE user_app WITH LOGIN PASSWORD '$USER_APP_PASS';
+                  ELSE
+                    ALTER ROLE user_app WITH PASSWORD '$USER_APP_PASS';
+                  END IF;
+                END
+                \$\$;
+                GRANT CONNECT ON DATABASE users_db TO user_app;
+                GRANT USAGE, CREATE ON SCHEMA public TO user_app;
+                GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO user_app;
+                GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO user_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO user_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO user_app;
+              EOSQL
+              echo "✅ user_app provisioned successfully."
+
+              # 2. feed_db -> feed_app
+              echo "Provisioning feed_app in postgresql-feed..."
+              PGPASSWORD="$FEED_DB_PASS" psql -h postgresql-feed.apps.svc.cluster.local -U postgres -d feed_db -v ON_ERROR_STOP=1 <<-EOSQL
+                DO \$\$
+                BEGIN
+                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'feed_app') THEN
+                    CREATE ROLE feed_app WITH LOGIN PASSWORD '$FEED_APP_PASS';
+                  ELSE
+                    ALTER ROLE feed_app WITH PASSWORD '$FEED_APP_PASS';
+                  END IF;
+                END
+                \$\$;
+                GRANT CONNECT ON DATABASE feed_db TO feed_app;
+                GRANT USAGE, CREATE ON SCHEMA public TO feed_app;
+                GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO feed_app;
+                GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO feed_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO feed_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO feed_app;
+              EOSQL
+              echo "✅ feed_app provisioned successfully."
+
+              # 3. notifications_db -> notification_app
+              echo "Provisioning notification_app in postgresql-notifications..."
+              PGPASSWORD="$NOTIF_DB_PASS" psql -h postgresql-notifications.apps.svc.cluster.local -U postgres -d notifications_db -v ON_ERROR_STOP=1 <<-EOSQL
+                DO \$\$
+                BEGIN
+                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'notification_app') THEN
+                    CREATE ROLE notification_app WITH LOGIN PASSWORD '$NOTIF_APP_PASS';
+                  ELSE
+                    ALTER ROLE notification_app WITH PASSWORD '$NOTIF_APP_PASS';
+                  END IF;
+                END
+                \$\$;
+                GRANT CONNECT ON DATABASE notifications_db TO notification_app;
+                GRANT USAGE, CREATE ON SCHEMA public TO notification_app;
+                GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO notification_app;
+                GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO notification_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO notification_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO notification_app;
+              EOSQL
+              echo "✅ notification_app provisioned successfully."
+
+              echo "🎉 All least-privilege application roles provisioned and granted successfully!"

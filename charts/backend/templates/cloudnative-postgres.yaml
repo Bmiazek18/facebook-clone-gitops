@@ -64,6 +64,19 @@ stringData:
 
 ---
 apiVersion: v1
+kind: Secret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  name: postgres-user-app-secret
+  namespace: apps
+type: Opaque
+stringData:
+  username: user_app
+  password: {{ .Values.secrets.POSTGRES_USER_APP_PASSWORD | default "change-me-secure-password" | quote }}
+
+---
+apiVersion: v1
 kind: Service
 metadata:
   annotations:
@@ -160,6 +173,19 @@ stringData:
 
 ---
 apiVersion: v1
+kind: Secret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  name: postgres-notifications-app-secret
+  namespace: apps
+type: Opaque
+stringData:
+  username: notification_app
+  password: {{ .Values.secrets.POSTGRES_NOTIFICATION_APP_PASSWORD | default "change-me-secure-password" | quote }}
+
+---
+apiVersion: v1
 kind: Service
 metadata:
   annotations:
@@ -204,6 +230,19 @@ type: Opaque
 stringData:
   username: postgres
   password: "change-me-secure-password"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  name: postgres-feed-app-secret
+  namespace: apps
+type: Opaque
+stringData:
+  username: feed_app
+  password: {{ .Values.secrets.POSTGRES_FEED_APP_PASSWORD | default "change-me-secure-password" | quote }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster

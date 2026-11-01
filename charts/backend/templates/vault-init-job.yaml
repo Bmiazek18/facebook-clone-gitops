@@ -50,8 +50,8 @@ spec:
 
           # Write secrets for user-service
           vault kv put -address=http://vault:8200 secret/user-service \
-            spring.datasource.username={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
-            spring.datasource.password={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }} \
+            spring.datasource.username="user_app" \
+            spring.datasource.password={{ .Values.secrets.POSTGRES_USER_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }} \
             minio.access-key={{ .Values.secrets.MINIO_ACCESS_KEY | quote }} \
             minio.secret-key={{ .Values.secrets.MINIO_SECRET_KEY | quote }}
           
@@ -62,17 +62,17 @@ spec:
 
           # Write secrets for notification-service
           vault kv put -address=http://vault:8200 secret/notification-service \
-            spring.datasource.username={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
-            spring.datasource.password={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
+            spring.datasource.username="notification_app" \
+            spring.datasource.password={{ .Values.secrets.POSTGRES_NOTIFICATION_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
 
           # Write secrets for feed-service
           vault kv put -address=http://vault:8200 secret/feed-service \
-            spring.datasource.username={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
-            spring.datasource.password={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
+            spring.datasource.username="feed_app" \
+            spring.datasource.password={{ .Values.secrets.POSTGRES_FEED_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
 
           # Write secrets for groups-service
           vault kv put -address=http://vault:8200 secret/groups-service \
-            spring.datasource.username={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
+            spring.datasource.username="postgres" \
             spring.datasource.password={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
             
           echo "Vault initialized successfully!"
