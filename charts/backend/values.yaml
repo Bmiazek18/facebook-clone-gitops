@@ -226,7 +226,7 @@ vllmPersistence:
   accessMode: ReadWriteOnce
   storageClass: local-path
 istio:
-  enabled: true
+  enabled: false
 kafka:
   enabled: true
   partitions: 3
