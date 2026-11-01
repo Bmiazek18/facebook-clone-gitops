@@ -30,6 +30,27 @@ spec:
 
       {{- end }}
 
+      {{- if .Values.postgresMtls.enabled }}
+      initContainers:
+        - name: init-postgres-certs
+          image: postgres:17-alpine
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              cp /etc/certs-src/ca.crt /etc/postgres-certs/ca.crt
+              cp /etc/certs-src/tls.crt /etc/postgres-certs/tls.crt
+              openssl pkcs8 -topk8 -inform PEM -outform DER -in /etc/certs-src/tls.key -out /etc/postgres-certs/tls.pk8 -nocrypt
+              chmod 600 /etc/postgres-certs/*
+          volumeMounts:
+            - name: db-certs-src
+              mountPath: /etc/certs-src
+              readOnly: true
+            - name: db-certs
+              mountPath: /etc/postgres-certs
+      {{- end }}
+
       containers:
         - name: user-service
           image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
@@ -193,6 +214,20 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.postgresMtls.enabled }}
+          volumeMounts:
+            - name: db-certs
+              mountPath: /etc/postgres-certs
+              readOnly: true
+          {{- end }}
+      {{- if .Values.postgresMtls.enabled }}
+      volumes:
+        - name: db-certs-src
+          secret:
+            secretName: user-service-db-client-cert
+        - name: db-certs
+          emptyDir: {}
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

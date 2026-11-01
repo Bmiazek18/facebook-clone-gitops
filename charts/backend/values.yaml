@@ -67,6 +67,8 @@ images:
     repository: vllm/vllm-openai
     tag: "latest"
 imagePullPolicy: IfNotPresent
+postgresMtls:
+  enabled: true
 apiHost: "api.lab-bm.com"
 keycloakJwksUrl: "http://keycloak-service:8080/realms/myrealm/protocol/openid-connect/certs"
 config:

@@ -1,0 +1,125 @@
+{{- if .Values.postgresMtls.enabled }}
+# Level 4 Zero-Trust PKI: Cert-Manager + CloudNativePG Passwordless Authentication
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: postgres-selfsigned-issuer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selfSigned: {}
+
+---
+# Root CA certificate for PostgreSQL Client Authentication
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgres-client-ca
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  isCA: true
+  commonName: postgres-client-ca
+  secretName: postgres-client-ca
+  secretTemplate:
+    labels:
+      cnpg.io/reload: ""
+  duration: 43800h # 5 years
+  renewBefore: 2160h # 90 days
+  privateKey:
+    algorithm: RSA
+    size: 2048
+  issuerRef:
+    name: postgres-selfsigned-issuer
+    kind: Issuer
+
+---
+# CA Issuer backed by postgres-client-ca
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: postgres-client-issuer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  ca:
+    secretName: postgres-client-ca
+
+---
+# Client Certificate for userservice (CN: user_app)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: user-service-db-client-cert
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: user-service-db-client-cert
+  duration: 8760h # 1 year
+  renewBefore: 720h # 30 days
+  commonName: user_app
+  isCA: false
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+    size: 2048
+  usages:
+    - client auth
+  issuerRef:
+    name: postgres-client-issuer
+    kind: Issuer
+
+---
+# Client Certificate for feedservice (CN: feed_app)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: feed-service-db-client-cert
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: feed-service-db-client-cert
+  duration: 8760h # 1 year
+  renewBefore: 720h # 30 days
+  commonName: feed_app
+  isCA: false
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+    size: 2048
+  usages:
+    - client auth
+  issuerRef:
+    name: postgres-client-issuer
+    kind: Issuer
+
+---
+# Client Certificate for notificationservice (CN: notification_app)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: notification-service-db-client-cert
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: notification-service-db-client-cert
+  duration: 8760h # 1 year
+  renewBefore: 720h # 30 days
+  commonName: notification_app
+  isCA: false
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+    size: 2048
+  usages:
+    - client auth
+  issuerRef:
+    name: postgres-client-issuer
+    kind: Issuer
+{{- end }}

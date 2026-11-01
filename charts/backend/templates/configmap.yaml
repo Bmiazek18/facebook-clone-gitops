@@ -5,9 +5,15 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
   name: backend-runtime-config
 data:
+  {{- if .Values.postgresMtls.enabled }}
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db?ssl=true&sslmode=verify-ca&sslrootcert=/etc/postgres-certs/ca.crt&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
+  NOTIFICATION_DATASOURCE_URL: "jdbc:postgresql://postgresql-notifications.apps.svc.cluster.local:5432/notifications_db?ssl=true&sslmode=verify-ca&sslrootcert=/etc/postgres-certs/ca.crt&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
+  FEED_DATASOURCE_URL: "jdbc:postgresql://postgresql-feed.apps.svc.cluster.local:5432/feed_db?ssl=true&sslmode=verify-ca&sslrootcert=/etc/postgres-certs/ca.crt&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
+  {{- else }}
   SPRING_DATASOURCE_URL: {{ .Values.config.SPRING_DATASOURCE_URL | quote }}
   NOTIFICATION_DATASOURCE_URL: {{ .Values.config.NOTIFICATION_DATASOURCE_URL | quote }}
   FEED_DATASOURCE_URL: {{ .Values.config.FEED_DATASOURCE_URL | quote }}
+  {{- end }}
   ANALYTICS_DATASOURCE_URL: {{ .Values.config.ANALYTICS_DATASOURCE_URL | quote }}
   SPRING_DATA_REDIS_HOST: {{ .Values.config.SPRING_DATA_REDIS_HOST | quote }}
   SPRING_DATA_REDIS_PORT: {{ .Values.config.SPRING_DATA_REDIS_PORT | quote }}

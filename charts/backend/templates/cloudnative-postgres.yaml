@@ -9,8 +9,17 @@ spec:
   instances: 1
   imageName: "ghcr.io/cloudnative-pg/postgis:17-3.5"
   primaryUpdateStrategy: unsupervised
+  {{- if .Values.postgresMtls.enabled }}
+  certificates:
+    clientCASecret: postgres-client-ca
+  {{- end }}
   
   postgresql:
+    {{- if .Values.postgresMtls.enabled }}
+    pg_hba:
+      - hostssl all user_app all cert
+      - host all all all scram-sha-256
+    {{- end }}
     parameters:
       shared_buffers: "64MB"
       effective_cache_size: "256MB"
@@ -121,8 +130,17 @@ metadata:
 spec:
   instances: 1
   primaryUpdateStrategy: unsupervised
+  {{- if .Values.postgresMtls.enabled }}
+  certificates:
+    clientCASecret: postgres-client-ca
+  {{- end }}
   
   postgresql:
+    {{- if .Values.postgresMtls.enabled }}
+    pg_hba:
+      - hostssl all notification_app all cert
+      - host all all all scram-sha-256
+    {{- end }}
     parameters:
       shared_buffers: "32MB"
       effective_cache_size: "128MB"
@@ -254,8 +272,17 @@ metadata:
 spec:
   instances: 1
   primaryUpdateStrategy: unsupervised
+  {{- if .Values.postgresMtls.enabled }}
+  certificates:
+    clientCASecret: postgres-client-ca
+  {{- end }}
   
   postgresql:
+    {{- if .Values.postgresMtls.enabled }}
+    pg_hba:
+      - hostssl all feed_app all cert
+      - host all all all scram-sha-256
+    {{- end }}
     parameters:
       shared_buffers: "32MB"
       effective_cache_size: "128MB"
