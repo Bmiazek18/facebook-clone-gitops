@@ -4,7 +4,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
   name: scylla-cluster
-  namespace: {{ .Release.Namespace | default "default" }}
+  namespace: {{ .Release.Namespace | default "apps" }}
 spec:
   version: 5.2.0
   agentVersion: 3.1.0
