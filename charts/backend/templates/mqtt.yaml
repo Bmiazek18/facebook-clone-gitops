@@ -4,7 +4,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   name: mosquitto-config
-  namespace: {{ .Release.Namespace | default "default" }}
+  namespace: {{ .Release.Namespace | default "apps" }}
 data:
   mosquitto.conf: |
     persistence true
@@ -60,6 +60,23 @@ spec:
               containerPort: 1883
             - name: websockets
               containerPort: 9002
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           volumeMounts:
             - name: config-volume
               mountPath: /etc/mosquitto/mosquitto.conf

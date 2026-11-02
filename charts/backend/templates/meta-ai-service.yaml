@@ -117,13 +117,13 @@ spec:
             {{- toYaml .Values.metaAiResources | nindent 12 }}
           readinessProbe:
             httpGet:
-              path: /chat-threads
+              path: /health
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /chat-threads
+              path: /health
               port: http
             initialDelaySeconds: 15
             periodSeconds: 20
