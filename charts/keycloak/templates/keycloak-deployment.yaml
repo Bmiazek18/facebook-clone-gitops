@@ -71,17 +71,19 @@ spec:
             - name: http
               containerPort: 8080
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health/ready
               port: 8080
-            initialDelaySeconds: 25
+            initialDelaySeconds: 30
             periodSeconds: 10
-            failureThreshold: 3
+            failureThreshold: 5
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health/live
               port: 8080
-            initialDelaySeconds: 45
+            initialDelaySeconds: 60
             periodSeconds: 15
-            failureThreshold: 3
+            failureThreshold: 5
       volumes:
         - name: realm-config
           configMap:

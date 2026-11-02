@@ -75,11 +75,18 @@ spec:
                   fi
                 done
 
-                # 2. Clean up pods stuck in Terminating with deletionTimestamp (unresponsive controllers)
-                kubectl get pods -A -o jsonpath='{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null | while read ns pod; do
-                  if [ -n "$pod" ] && [ -n "$ns" ]; then
-                    echo "[POWER-RECOVERY] Detected stuck Terminating pod: $ns/$pod. Force deleting..."
-                    kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true
+                # 2. Clean up pods truly stuck in Terminating for > 90s (protect normal graceful shutdown)
+                NOW=$(date +%s)
+                kubectl get pods -A -o jsonpath='{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.metadata.deletionTimestamp}{"\n"}{end}' 2>/dev/null | while read ns pod del_ts; do
+                  if [ -n "$pod" ] && [ -n "$ns" ] && [ -n "$del_ts" ]; then
+                    DEL_EPOCH=$(date -d "$del_ts" +%s 2>/dev/null || echo 0)
+                    if [ "$DEL_EPOCH" -gt 0 ]; then
+                      AGE=$((NOW - DEL_EPOCH))
+                      if [ "$AGE" -ge 90 ]; then
+                        echo "[HEALER] Pod $ns/$pod stuck in Terminating for ${AGE}s (exceeded 90s). Force deleting..."
+                        kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true
+                      fi
+                    fi
                   fi
                 done
 
