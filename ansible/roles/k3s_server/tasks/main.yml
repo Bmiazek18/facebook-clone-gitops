@@ -15,8 +15,12 @@
         - servicelb
       write-kubeconfig-mode: "0644"
       flannel-backend: "{{ k3s_flannel_backend }}"
+      kube-controller-manager-arg:
+        - "node-monitor-grace-period=20s"
+        - "pod-eviction-timeout=1m"
       kubelet-arg:
         - "protect-kernel-defaults=false"
+        - "node-status-update-frequency=10s"
   notify: Restart k3s
 
 - name: Create systemd override directory for K3s LXC compatibility
@@ -70,3 +74,28 @@
   retries: 30
   delay: 5
   changed_when: false
+
+- name: Create K3s power-outage auto-healer service (/etc/systemd/system/k3s-pod-healer.service)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/k3s-pod-healer.service
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=k3s Power Outage Pod Auto-Healer
+      After=k3s.service
+      Wants=k3s.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'until /usr/local/bin/k3s kubectl get nodes 2>/dev/null; do sleep 2; done; sleep 5; /usr/local/bin/k3s kubectl get pods -A --field-selector=status.phase=Unknown -o jsonpath="{range .items[*]}{.metadata.namespace} {.metadata.name}{\"\\n\"}{end}" 2>/dev/null | while read ns pod; do [ -n "$pod" ] && /usr/local/bin/k3s kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true; done; /usr/local/bin/k3s kubectl get pods -A -o jsonpath="{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.namespace} {.metadata.name}{\"\\n\"}{end}" 2>/dev/null | while read ns pod; do [ -n "$pod" ] && /usr/local/bin/k3s kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true; done'
+
+      [Install]
+      WantedBy=multi-user.target
+  notify:
+    - Reload systemd
+
+- name: Enable k3s-pod-healer systemd service
+  ansible.builtin.systemd:
+    name: k3s-pod-healer
+    enabled: yes
