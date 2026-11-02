@@ -53,9 +53,11 @@ spec:
 
               # 1. Create standard application storage buckets
               echo "Ensuring application buckets exist..."
-              for bucket in avatars posts reels chat-media; do
+              for bucket in avatars posts reels chat-media postgres-backups; do
                 mc mb --ignore-existing "myminio/$bucket"
-                mc anonymous set download "myminio/$bucket" || true
+                if [ "$bucket" != "postgres-backups" ]; then
+                  mc anonymous set download "myminio/$bucket" || true
+                fi
               done
 
               # 2. Create dedicated least-privilege IAM user for microservices
@@ -78,7 +80,8 @@ spec:
                       "arn:aws:s3:::avatars",
                       "arn:aws:s3:::posts",
                       "arn:aws:s3:::reels",
-                      "arn:aws:s3:::chat-media"
+                      "arn:aws:s3:::chat-media",
+                      "arn:aws:s3:::postgres-backups"
                     ]
                   },
                   {
@@ -94,7 +97,8 @@ spec:
                       "arn:aws:s3:::avatars/*",
                       "arn:aws:s3:::posts/*",
                       "arn:aws:s3:::reels/*",
-                      "arn:aws:s3:::chat-media/*"
+                      "arn:aws:s3:::chat-media/*",
+                      "arn:aws:s3:::postgres-backups/*"
                     ]
                   }
                 ]

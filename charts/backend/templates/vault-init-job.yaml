@@ -56,6 +56,7 @@ spec:
           POSTGRES_FEED_APP_PASS=$(get_or_gen POSTGRES_FEED_APP_PASSWORD)
           POSTGRES_NOTIF_APP_PASS=$(get_or_gen POSTGRES_NOTIFICATION_APP_PASSWORD)
           NEO4J_PASS=$(get_or_gen NEO4J_PASSWORD)
+          MQTT_PASS=$(get_or_gen MQTT_PASSWORD)
 
           echo "Writing high-entropy secrets to Vault..."
           vault kv put -address=http://vault:8200 secret/backend-runtime-secrets \
@@ -76,6 +77,8 @@ spec:
             MINIO_SECRET_KEY="$MINIO_APP_SECRET" \
             NEO4J_USER="neo4j" \
             NEO4J_PASSWORD="$NEO4J_PASS" \
+            MQTT_USERNAME="chat-service-internal" \
+            MQTT_PASSWORD="$MQTT_PASS" \
             VAULT_TOKEN="vault-root-token" \
             SENTRY_DSN="" \
             LANGFUSE_PUBLIC_KEY="" \

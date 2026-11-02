@@ -48,6 +48,21 @@ spec:
   storage:
     size: 10Gi
     storageClass: local-path
+
+  backup:
+    barmanObjectStore:
+      destinationPath: "s3://postgres-backups/"
+      endpointURL: "http://minio.apps.svc.cluster.local:80"
+      s3Credentials:
+        accessKeyId:
+          name: backend-runtime-secrets
+          key: MINIO_ACCESS_KEY
+        secretAccessKey:
+          name: backend-runtime-secrets
+          key: MINIO_SECRET_KEY
+      wal:
+        compression: gzip
+        maxParallel: 1
   
   # Health checks
   resources:
@@ -167,6 +182,21 @@ spec:
   storage:
     size: 5Gi
     storageClass: local-path
+
+  backup:
+    barmanObjectStore:
+      destinationPath: "s3://postgres-backups/"
+      endpointURL: "http://minio.apps.svc.cluster.local:80"
+      s3Credentials:
+        accessKeyId:
+          name: backend-runtime-secrets
+          key: MINIO_ACCESS_KEY
+        secretAccessKey:
+          name: backend-runtime-secrets
+          key: MINIO_SECRET_KEY
+      wal:
+        compression: gzip
+        maxParallel: 1
   
   resources:
     requests:
@@ -309,6 +339,21 @@ spec:
   storage:
     size: 10Gi
     storageClass: local-path
+
+  backup:
+    barmanObjectStore:
+      destinationPath: "s3://postgres-backups/"
+      endpointURL: "http://minio.apps.svc.cluster.local:80"
+      s3Credentials:
+        accessKeyId:
+          name: backend-runtime-secrets
+          key: MINIO_ACCESS_KEY
+        secretAccessKey:
+          name: backend-runtime-secrets
+          key: MINIO_SECRET_KEY
+      wal:
+        compression: gzip
+        maxParallel: 1
   
   resources:
     requests:
@@ -350,3 +395,42 @@ spec:
     targetPort: 5432
     name: postgresql
   type: ClusterIP
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: postgres-user-daily-backup
+  namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  schedule: "0 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: postgres-user
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: postgres-feed-daily-backup
+  namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  schedule: "15 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: postgres-feed
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: postgres-notifications-daily-backup
+  namespace: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  schedule: "30 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: postgres-notifications

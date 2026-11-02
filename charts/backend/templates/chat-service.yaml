@@ -21,8 +21,21 @@ spec:
         prometheus.io/port: "8087"
     spec:
       serviceAccountName: chat-service-sa
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: chat-service
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
           image: "{{ .Values.images.chatService.repository }}:{{ .Values.images.chatService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
@@ -52,9 +65,15 @@ spec:
                   name: backend-runtime-config
                   key: MQTT_BROKER_URL
             - name: MQTT_USERNAME
-              value: "chat-service-internal"
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: MQTT_USERNAME
             - name: MQTT_PASSWORD
-              value: "chat-service-internal"
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: MQTT_PASSWORD
             - name: USER_SERVICE_GRPC_ADDRESS
               valueFrom:
                 configMapKeyRef:

@@ -21,6 +21,10 @@ spec:
         prometheus.io/port: "8086"
     spec:
       serviceAccountName: feedservice-sa
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs
@@ -43,6 +47,15 @@ spec:
       {{- end }}
       containers:
         - name: feed-service
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
           image: "{{ .Values.images.feedService.repository }}:{{ .Values.images.feedService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:

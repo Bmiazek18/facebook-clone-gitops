@@ -231,6 +231,18 @@ networkPolicies:
   enabled: true
 grpcMtls:
   enabled: true
+podDisruptionBudgets:
+  enabled: true
+securityContext:
+  pod:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  container:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
 kafka:
   enabled: true
   partitions: 3

@@ -1,0 +1,83 @@
+{{- if .Values.podDisruptionBudgets.enabled }}
+# ==============================================================================
+# Pod Disruption Budgets (PDB) for High Availability and Zero-Downtime Maintenance
+# Protects critical microservices during node updates, drains, and cluster reboot
+# ==============================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: apollo-router-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: apollo-router
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-gateway-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: userservice-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: userservice
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: feedservice-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: feedservice
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: chat-service-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: chat-service
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: socialgraph-service-pdb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: socialgraph-service
+{{- end }}

@@ -4,7 +4,7 @@
 # Enforced at kernel level (eBPF/iptables) with ZERO RAM sidecar overhead
 # ==============================================================================
 
-# 1. Default Deny-All Ingress for the apps namespace
+# 1. Default Deny-All Ingress and Egress for the apps namespace
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,8 +16,9 @@ spec:
   podSelector: {}
   policyTypes:
     - Ingress
+    - Egress
 ---
-# 2. Allow Core DNS resolution (Egress)
+# 2A. Allow Core DNS resolution (Egress)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -37,6 +38,74 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+---
+# 2B. Allow Internal Cluster Service-to-Service Egress (Inside apps namespace)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal-cluster-egress
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector: {}
+---
+# 2C. Allow Kubernetes API Server Egress (for controller, provisioner, and healer pods)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-k8s-api-egress
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["k3s-pod-healer", "postgres-role-provisioner", "vault-init", "minio-provisioner"]
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+---
+# 2D. Allow Public Internet Egress (Strictly restricted to External AI, Gateway & Collector)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-public-internet-egress
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["meta-ai-service", "api-gateway", "cloudflare-tunnel", "otel-collector"]
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 80
 ---
 # 3. Allow Public / Gateway Ingress (Apollo Router, Tusd, Analytics, MQTT, API Gateway)
 apiVersion: networking.k8s.io/v1
