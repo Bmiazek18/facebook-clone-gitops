@@ -64,7 +64,11 @@ spec:
             - name: MEILI_HOST
               value: "http://meilisearch:7700"
             - name: MEILI_API_KEY
-              value: "masterKey"
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: MEILI_MASTER_KEY
+                  optional: true
             - name: USER_SERVICE_GRPC_ADDRESS
               valueFrom:
                 configMapKeyRef:

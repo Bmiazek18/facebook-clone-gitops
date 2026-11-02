@@ -72,6 +72,18 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
           resources:
             {{- toYaml .Values.videoAbrResources | nindent 12 }}
           volumeMounts:
@@ -79,7 +91,8 @@ spec:
               mountPath: /app/uploads
       volumes:
         - name: transcode-scratch
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 10Gi
 
 ---
 apiVersion: v1

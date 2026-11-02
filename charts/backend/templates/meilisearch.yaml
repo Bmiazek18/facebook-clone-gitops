@@ -26,13 +26,29 @@ spec:
               name: http
           env:
             - name: MEILI_ENV
-              value: "development"
+              value: "production"
             - name: MEILI_NO_ANALYTICS
               value: "true"
             - name: MEILI_MASTER_KEY
-              value: "masterKey"
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: MEILI_MASTER_KEY
+                  optional: true
             - name: MEILI_MAX_INDEXING_MEMORY
               value: "200MB"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
           resources:
             requests:
               cpu: 100m

@@ -33,7 +33,11 @@ spec:
             - name: PLATFORM_BASE_URL
               value: "http://localhost:8080"
             - name: LINK_SHIM_SECRET
-              value: "super_secret_link_guard_key_2026"
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: LINK_SHIM_SECRET
+                  optional: true
             - name: FEED_SERVICE_GRPC_ADDRESS
               value: "feedservice:9092"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT

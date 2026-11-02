@@ -57,6 +57,8 @@ spec:
           POSTGRES_NOTIF_APP_PASS=$(get_or_gen POSTGRES_NOTIFICATION_APP_PASSWORD)
           NEO4J_PASS=$(get_or_gen NEO4J_PASSWORD)
           MQTT_PASS=$(get_or_gen MQTT_PASSWORD)
+          LINK_SHIM_PASS=$(get_or_gen LINK_SHIM_SECRET)
+          MEILI_PASS=$(get_or_gen MEILI_MASTER_KEY)
 
           echo "Writing high-entropy secrets to Vault..."
           vault kv put -address=http://vault:8200 secret/backend-runtime-secrets \
@@ -79,6 +81,8 @@ spec:
             NEO4J_PASSWORD="$NEO4J_PASS" \
             MQTT_USERNAME="chat-service-internal" \
             MQTT_PASSWORD="$MQTT_PASS" \
+            LINK_SHIM_SECRET="$LINK_SHIM_PASS" \
+            MEILI_MASTER_KEY="$MEILI_PASS" \
             VAULT_TOKEN="vault-root-token" \
             SENTRY_DSN="" \
             LANGFUSE_PUBLIC_KEY="" \
