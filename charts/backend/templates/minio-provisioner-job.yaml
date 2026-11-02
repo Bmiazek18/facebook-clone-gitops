@@ -53,18 +53,19 @@ spec:
 
               # 1. Create standard application storage buckets
               echo "Ensuring application buckets exist..."
-              for bucket in avatars posts reels chat-media postgres-backups; do
+              for bucket in avatars posts reels chat-media postgres-backups poczekalnia; do
                 mc mb --ignore-existing "myminio/$bucket"
-                if [ "$bucket" != "postgres-backups" ]; then
+                if [ "$bucket" != "postgres-backups" ] && [ "$bucket" != "poczekalnia" ]; then
                   mc anonymous set download "myminio/$bucket" || true
                 fi
               done
 
               # 1.1 Configure lifecycle rules (clean incomplete multipart uploads after 7 days)
               echo "Configuring bucket ILM rules for incomplete multipart cleanup..."
-              for bucket in avatars posts reels chat-media; do
+              for bucket in avatars posts reels chat-media poczekalnia; do
                 mc ilm rule add myminio/$bucket --abort-incomplete-multipart-upload-days 7 2>/dev/null || true
               done
+              mc ilm rule add myminio/poczekalnia --expire-days 2 2>/dev/null || true
 
               # 2. Create dedicated least-privilege IAM user for microservices
               echo "Provisioning dedicated microservice IAM user: $MINIO_APP_ACCESS_KEY..."
@@ -87,7 +88,8 @@ spec:
                       "arn:aws:s3:::posts",
                       "arn:aws:s3:::reels",
                       "arn:aws:s3:::chat-media",
-                      "arn:aws:s3:::postgres-backups"
+                      "arn:aws:s3:::postgres-backups",
+                      "arn:aws:s3:::poczekalnia"
                     ]
                   },
                   {
@@ -104,7 +106,8 @@ spec:
                       "arn:aws:s3:::posts/*",
                       "arn:aws:s3:::reels/*",
                       "arn:aws:s3:::chat-media/*",
-                      "arn:aws:s3:::postgres-backups/*"
+                      "arn:aws:s3:::postgres-backups/*",
+                      "arn:aws:s3:::poczekalnia/*"
                     ]
                   }
                 ]

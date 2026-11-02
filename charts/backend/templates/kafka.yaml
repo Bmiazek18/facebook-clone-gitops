@@ -54,7 +54,7 @@ spec:
             - name: KAFKA_NUM_PARTITIONS
               value: {{ .Values.kafka.partitions | default 3 | quote }}
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
-              value: "true"
+              value: "false"
             - name: KAFKA_LOG_RETENTION_HOURS
               value: "48"
             - name: KAFKA_LOG_RETENTION_BYTES
