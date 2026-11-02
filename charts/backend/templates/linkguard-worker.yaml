@@ -38,3 +38,12 @@ spec:
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
           resources:
             {{- toYaml .Values.linkguardWorkerResources | nindent 12 }}
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pgrep -f "celery" || exit 1
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
