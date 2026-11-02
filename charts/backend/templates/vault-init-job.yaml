@@ -4,7 +4,7 @@ metadata:
   name: vault-init
   namespace: apps
   annotations:
-    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-wave: "2"
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
@@ -26,55 +26,82 @@ spec:
         - sh
         - -c
         - |
+          set -e
           echo "Waiting for Vault to be ready..."
           until vault status -address=http://vault:8200 > /dev/null 2>&1; do
             echo "Vault is not ready yet, sleeping 2s..."
             sleep 2
           done
-          echo "Vault is ready. Writing secrets..."
-          
-          # Write global backend-runtime-secrets for External Secrets Operator (ESO)
-          vault kv put -address=http://vault:8200 secret/backend-runtime-secrets \
-            SPRING_DATASOURCE_USERNAME={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
-            SPRING_DATASOURCE_PASSWORD={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }} \
-            CLICKHOUSE_USER={{ .Values.secrets.CLICKHOUSE_USER | default "analytics_app" | quote }} \
-            CLICKHOUSE_PASSWORD={{ .Values.secrets.CLICKHOUSE_PASSWORD | default "change-me-analytics-password" | quote }} \
-            MINIO_ACCESS_KEY={{ .Values.secrets.MINIO_ACCESS_KEY | quote }} \
-            MINIO_SECRET_KEY={{ .Values.secrets.MINIO_SECRET_KEY | quote }} \
-            REDIS_USER_APP_PASSWORD={{ .Values.secrets.REDIS_USER_APP_PASSWORD | default "change-me-redis-password" | quote }} \
-            REDIS_FEED_APP_PASSWORD={{ .Values.secrets.REDIS_FEED_APP_PASSWORD | default "change-me-redis-password" | quote }} \
-            NEO4J_USER={{ .Values.secrets.NEO4J_USER | default "neo4j" | quote }} \
-            NEO4J_PASSWORD={{ .Values.secrets.NEO4J_PASSWORD | quote }} \
-            VAULT_TOKEN={{ .Values.config.VAULT_TOKEN | default "vault-root-token" | quote }} \
-            SENTRY_DSN={{ .Values.secrets.SENTRY_DSN | default "" | quote }} \
-            LANGFUSE_PUBLIC_KEY={{ .Values.secrets.LANGFUSE_PUBLIC_KEY | default "" | quote }} \
-            LANGFUSE_SECRET_KEY={{ .Values.secrets.LANGFUSE_SECRET_KEY | default "" | quote }}
+          echo "Vault is ready. Generating and verifying secrets..."
 
-          # Write secrets for user-service
+          # Function to get existing strong secret from Vault or generate a 32-char cryptographic password
+          get_or_gen() {
+            local field="$1"
+            local existing
+            existing=$(vault kv get -address=http://vault:8200 -field="$field" secret/backend-runtime-secrets 2>/dev/null || true)
+            if [ -n "$existing" ] && ! echo "$existing" | grep -qE "change-me|default_password"; then
+              echo "$existing"
+            else
+              tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32
+            fi
+          }
+
+          CLICKHOUSE_ADMIN_PASS=$(get_or_gen CLICKHOUSE_ADMIN_PASSWORD)
+          CLICKHOUSE_APP_PASS=$(get_or_gen CLICKHOUSE_PASSWORD)
+          REDIS_USER_PASS=$(get_or_gen REDIS_USER_APP_PASSWORD)
+          REDIS_FEED_PASS=$(get_or_gen REDIS_FEED_APP_PASSWORD)
+          MINIO_ROOT_PASS=$(get_or_gen MINIO_ROOT_PASSWORD)
+          MINIO_APP_SECRET=$(get_or_gen MINIO_SECRET_KEY)
+          POSTGRES_USER_APP_PASS=$(get_or_gen POSTGRES_USER_APP_PASSWORD)
+          POSTGRES_FEED_APP_PASS=$(get_or_gen POSTGRES_FEED_APP_PASSWORD)
+          POSTGRES_NOTIF_APP_PASS=$(get_or_gen POSTGRES_NOTIFICATION_APP_PASSWORD)
+          NEO4J_PASS=$(get_or_gen NEO4J_PASSWORD)
+
+          echo "Writing high-entropy secrets to Vault..."
+          vault kv put -address=http://vault:8200 secret/backend-runtime-secrets \
+            SPRING_DATASOURCE_USERNAME="postgres" \
+            SPRING_DATASOURCE_PASSWORD="$POSTGRES_USER_APP_PASS" \
+            POSTGRES_USER_APP_PASSWORD="$POSTGRES_USER_APP_PASS" \
+            POSTGRES_FEED_APP_PASSWORD="$POSTGRES_FEED_APP_PASS" \
+            POSTGRES_NOTIFICATION_APP_PASSWORD="$POSTGRES_NOTIF_APP_PASS" \
+            CLICKHOUSE_ADMIN_USER="default" \
+            CLICKHOUSE_ADMIN_PASSWORD="$CLICKHOUSE_ADMIN_PASS" \
+            CLICKHOUSE_USER="analytics_app" \
+            CLICKHOUSE_PASSWORD="$CLICKHOUSE_APP_PASS" \
+            REDIS_USER_APP_PASSWORD="$REDIS_USER_PASS" \
+            REDIS_FEED_APP_PASSWORD="$REDIS_FEED_PASS" \
+            MINIO_ROOT_USER="minio-root-admin" \
+            MINIO_ROOT_PASSWORD="$MINIO_ROOT_PASS" \
+            MINIO_ACCESS_KEY="facebook_app" \
+            MINIO_SECRET_KEY="$MINIO_APP_SECRET" \
+            NEO4J_USER="neo4j" \
+            NEO4J_PASSWORD="$NEO4J_PASS" \
+            VAULT_TOKEN="vault-root-token" \
+            SENTRY_DSN="" \
+            LANGFUSE_PUBLIC_KEY="" \
+            LANGFUSE_SECRET_KEY=""
+
+          # Write service-specific secrets
           vault kv put -address=http://vault:8200 secret/user-service \
             spring.datasource.username="user_app" \
-            spring.datasource.password={{ .Values.secrets.POSTGRES_USER_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }} \
-            minio.access-key={{ .Values.secrets.MINIO_ACCESS_KEY | quote }} \
-            minio.secret-key={{ .Values.secrets.MINIO_SECRET_KEY | quote }}
-          
-          # Write secrets for socialgraph-service
-          vault kv put -address=http://vault:8200 secret/socialgraph-service \
-            spring.neo4j.authentication.username={{ .Values.secrets.NEO4J_USER | default "neo4j" | quote }} \
-            spring.neo4j.authentication.password={{ .Values.secrets.NEO4J_PASSWORD | quote }}
+            spring.datasource.password="$POSTGRES_USER_APP_PASS" \
+            minio.access-key="facebook_app" \
+            minio.secret-key="$MINIO_APP_SECRET"
 
-          # Write secrets for notification-service
+          vault kv put -address=http://vault:8200 secret/socialgraph-service \
+            spring.neo4j.authentication.username="neo4j" \
+            spring.neo4j.authentication.password="$NEO4J_PASS"
+
           vault kv put -address=http://vault:8200 secret/notification-service \
             spring.datasource.username="notification_app" \
-            spring.datasource.password={{ .Values.secrets.POSTGRES_NOTIFICATION_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
+            spring.datasource.password="$POSTGRES_NOTIF_APP_PASS"
 
-          # Write secrets for feed-service
           vault kv put -address=http://vault:8200 secret/feed-service \
             spring.datasource.username="feed_app" \
-            spring.datasource.password={{ .Values.secrets.POSTGRES_FEED_APP_PASSWORD | default .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
+            spring.datasource.password="$POSTGRES_FEED_APP_PASS"
 
-          # Write secrets for groups-service
           vault kv put -address=http://vault:8200 secret/groups-service \
             spring.datasource.username="postgres" \
-            spring.datasource.password={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }}
-            
-          echo "Vault initialized successfully!"
+            spring.datasource.password="$POSTGRES_USER_APP_PASS"
+
+          echo "Vault secrets initialized with high-entropy cryptographic passwords!"

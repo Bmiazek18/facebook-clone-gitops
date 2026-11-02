@@ -82,7 +82,7 @@ metadata:
 type: Opaque
 stringData:
   username: user_app
-  password: {{ .Values.secrets.POSTGRES_USER_APP_PASSWORD | default "change-me-secure-password" | quote }}
+  password: {{ .Values.secrets.POSTGRES_USER_APP_PASSWORD | default "" | quote }}
 
 ---
 apiVersion: v1
@@ -200,7 +200,7 @@ metadata:
 type: Opaque
 stringData:
   username: notification_app
-  password: {{ .Values.secrets.POSTGRES_NOTIFICATION_APP_PASSWORD | default "change-me-secure-password" | quote }}
+  password: {{ .Values.secrets.POSTGRES_NOTIFICATION_APP_PASSWORD | default "" | quote }}
 
 ---
 apiVersion: v1
@@ -260,7 +260,7 @@ metadata:
 type: Opaque
 stringData:
   username: feed_app
-  password: {{ .Values.secrets.POSTGRES_FEED_APP_PASSWORD | default "change-me-secure-password" | quote }}
+  password: {{ .Values.secrets.POSTGRES_FEED_APP_PASSWORD | default "" | quote }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster

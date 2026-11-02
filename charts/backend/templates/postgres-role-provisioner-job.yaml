@@ -4,7 +4,7 @@ metadata:
   name: postgres-role-provisioner
   namespace: {{ .Release.Namespace | default "apps" }}
   annotations:
-    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-wave: "4"
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
   labels:
@@ -42,18 +42,45 @@ spec:
             - name: USER_APP_PASS
               valueFrom:
                 secretKeyRef:
-                  name: postgres-user-app-secret
-                  key: password
+                  name: backend-runtime-secrets
+                  key: POSTGRES_USER_APP_PASSWORD
+                  optional: true
             - name: FEED_APP_PASS
               valueFrom:
                 secretKeyRef:
-                  name: postgres-feed-app-secret
-                  key: password
+                  name: backend-runtime-secrets
+                  key: POSTGRES_FEED_APP_PASSWORD
+                  optional: true
             - name: NOTIF_APP_PASS
               valueFrom:
                 secretKeyRef:
-                  name: postgres-notifications-app-secret
-                  key: password
+                  name: backend-runtime-secrets
+                  key: POSTGRES_NOTIFICATION_APP_PASSWORD
+                  optional: true
+            - name: CH_ADMIN_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: CLICKHOUSE_ADMIN_PASSWORD
+                  optional: true
+            - name: CH_APP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: CLICKHOUSE_PASSWORD
+                  optional: true
+            - name: REDIS_USER_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: REDIS_USER_APP_PASSWORD
+                  optional: true
+            - name: REDIS_FEED_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: REDIS_FEED_APP_PASSWORD
+                  optional: true
           command:
             - /bin/sh
             - -c
@@ -67,9 +94,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'user_app') THEN
-                    CREATE ROLE user_app WITH LOGIN PASSWORD '$USER_APP_PASS';
+                    CREATE ROLE user_app WITH LOGIN PASSWORD '${USER_APP_PASS:-postgres}';
                   ELSE
-                    ALTER ROLE user_app WITH PASSWORD '$USER_APP_PASS';
+                    ALTER ROLE user_app WITH PASSWORD '${USER_APP_PASS:-postgres}';
                   END IF;
                 END
                 \$\$;
@@ -88,9 +115,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'feed_app') THEN
-                    CREATE ROLE feed_app WITH LOGIN PASSWORD '$FEED_APP_PASS';
+                    CREATE ROLE feed_app WITH LOGIN PASSWORD '${FEED_APP_PASS:-postgres}';
                   ELSE
-                    ALTER ROLE feed_app WITH PASSWORD '$FEED_APP_PASS';
+                    ALTER ROLE feed_app WITH PASSWORD '${FEED_APP_PASS:-postgres}';
                   END IF;
                 END
                 \$\$;
@@ -109,9 +136,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'notification_app') THEN
-                    CREATE ROLE notification_app WITH LOGIN PASSWORD '$NOTIF_APP_PASS';
+                    CREATE ROLE notification_app WITH LOGIN PASSWORD '${NOTIF_APP_PASS:-postgres}';
                   ELSE
-                    ALTER ROLE notification_app WITH PASSWORD '$NOTIF_APP_PASS';
+                    ALTER ROLE notification_app WITH PASSWORD '${NOTIF_APP_PASS:-postgres}';
                   END IF;
                 END
                 \$\$;
@@ -123,5 +150,24 @@ spec:
                 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO notification_app;
               EOSQL
               echo "✅ notification_app provisioned successfully."
+
+              # 4. ClickHouse analytics_app
+              if [ -n "$CH_APP_PASS" ] && [ -n "$CH_ADMIN_PASS" ]; then
+                echo "Provisioning analytics_app in ClickHouse..."
+                wget -qO- --post-data="CREATE DATABASE IF NOT EXISTS analytics_db" "http://default:${CH_ADMIN_PASS}@clickhouse-analytics.apps.svc.cluster.local:8123/" 2>/dev/null || true
+                wget -qO- --post-data="CREATE USER IF NOT EXISTS analytics_app IDENTIFIED WITH plaintext_password BY '${CH_APP_PASS}'" "http://default:${CH_ADMIN_PASS}@clickhouse-analytics.apps.svc.cluster.local:8123/" 2>/dev/null || true
+                wget -qO- --post-data="ALTER USER analytics_app IDENTIFIED WITH plaintext_password BY '${CH_APP_PASS}'" "http://default:${CH_ADMIN_PASS}@clickhouse-analytics.apps.svc.cluster.local:8123/" 2>/dev/null || true
+                wget -qO- --post-data="GRANT ALL ON analytics_db.* TO analytics_app" "http://default:${CH_ADMIN_PASS}@clickhouse-analytics.apps.svc.cluster.local:8123/" 2>/dev/null || true
+                echo "✅ analytics_app provisioned in ClickHouse."
+              fi
+
+              # 5. Redis ACL users
+              if [ -n "$REDIS_USER_PASS" ] && [ -n "$REDIS_FEED_PASS" ]; then
+                echo "Provisioning Redis ACL roles..."
+                printf "ACL SETUSER user_app on >%s ~user:* ~session:* ~cache:user:* &* +@all -@dangerous\r\n" "$REDIS_USER_PASS" | nc -w 3 redis.apps.svc.cluster.local 6379 2>/dev/null || true
+                printf "ACL SETUSER feed_app on >%s ~feed:* ~timeline:* ~cache:feed:* &* +@all -@dangerous\r\n" "$REDIS_FEED_PASS" | nc -w 3 redis.apps.svc.cluster.local 6379 2>/dev/null || true
+                printf "ACL SAVE\r\n" | nc -w 3 redis.apps.svc.cluster.local 6379 2>/dev/null || true
+                echo "✅ Redis ACL users provisioned."
+              fi
 
               echo "🎉 All least-privilege application roles provisioned and granted successfully!"

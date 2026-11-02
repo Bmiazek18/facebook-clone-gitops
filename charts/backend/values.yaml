@@ -105,23 +105,14 @@ config:
   CHROMA_PORT: "8000"
   SENTRY_ENVIRONMENT: production
 secrets:
+  # All passwords are cryptographically generated and securely managed in HashiCorp Vault.
+  # External Secrets Operator (ESO) automatically synchronizes them into backend-runtime-secrets.
   SPRING_DATASOURCE_USERNAME: postgres
-  SPRING_DATASOURCE_PASSWORD: "change-me-secure-password"
-  POSTGRES_USER_APP_PASSWORD: "change-me-secure-password"
-  POSTGRES_FEED_APP_PASSWORD: "change-me-secure-password"
-  POSTGRES_NOTIFICATION_APP_PASSWORD: "change-me-secure-password"
   CLICKHOUSE_ADMIN_USER: default
-  CLICKHOUSE_ADMIN_PASSWORD: "change-me-secure-password"
   CLICKHOUSE_USER: analytics_app
-  CLICKHOUSE_PASSWORD: "change-me-analytics-password"
-  REDIS_USER_APP_PASSWORD: "change-me-redis-password"
-  REDIS_FEED_APP_PASSWORD: "change-me-redis-password"
   NEO4J_USER: neo4j
-  NEO4J_PASSWORD: "change-me-secure-password"
   MINIO_ROOT_USER: minio-root-admin
-  MINIO_ROOT_PASSWORD: "change-me-root-password"
   MINIO_ACCESS_KEY: facebook_app
-  MINIO_SECRET_KEY: "change-me-app-secure-password"
   SENTRY_DSN: ""
   SENTRY_TRACES_SAMPLE_RATE: "0.1"
   LANGFUSE_PUBLIC_KEY: ""

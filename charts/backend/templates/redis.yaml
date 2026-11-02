@@ -10,15 +10,8 @@ data:
     maxmemory 384mb
     maxmemory-policy allkeys-lru
     
-    # Redis ACL: Least-Privilege Role Isolation
-    # Default user preserved for liveness probes, exporter, and internal healthchecks
+    # Redis ACL: Default user preserved for liveness probes, exporter, and internal healthchecks
     user default on nopass ~* &* +@all
-    
-    # Dedicated role for user-service: restricted to user keys and non-dangerous commands
-    user user_app on >{{ .Values.secrets.REDIS_USER_APP_PASSWORD | default "change-me-redis-password" }} ~user:* ~session:* ~cache:user:* &* +@all -@dangerous
-    
-    # Dedicated role for feed-service: restricted to feed keys and non-dangerous commands
-    user feed_app on >{{ .Values.secrets.REDIS_FEED_APP_PASSWORD | default "change-me-redis-password" }} ~feed:* ~timeline:* ~cache:feed:* &* +@all -@dangerous
 
 ---
 apiVersion: redis.redis.opstreelabs.in/v1beta2
