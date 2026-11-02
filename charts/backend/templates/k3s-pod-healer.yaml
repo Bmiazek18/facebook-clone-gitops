@@ -1,0 +1,94 @@
+# ==============================================================================
+# k3s Pod Auto-Healer & Power Outage Self-Recovery Controller
+# Automatically force-deletes pods stuck in 'Unknown' or 'Terminating' state
+# after an ungraceful shutdown (power cut) so StatefulSets restart immediately.
+# ==============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: k3s-pod-healer-sa
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k3s-pod-healer-role
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: k3s-pod-healer-binding
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+subjects:
+  - kind: ServiceAccount
+    name: k3s-pod-healer-sa
+    namespace: {{ .Release.Namespace | default "apps" }}
+roleRef:
+  kind: ClusterRole
+  name: k3s-pod-healer-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k3s-pod-healer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/name: k3s-pod-healer
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k3s-pod-healer
+  template:
+    metadata:
+      labels:
+        app: k3s-pod-healer
+    spec:
+      serviceAccountName: k3s-pod-healer-sa
+      containers:
+        - name: healer
+          image: bitnami/kubectl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Starting k3s High-Availability Pod Auto-Healer (Power Outage Recovery)..."
+              while true; do
+                # 1. Clean up pods stuck in Unknown phase (e.g. power cut / sudden node loss)
+                kubectl get pods -A --field-selector=status.phase=Unknown --no-headers 2>/dev/null | while read ns pod rest; do
+                  if [ -n "$pod" ] && [ -n "$ns" ]; then
+                    echo "[POWER-RECOVERY] Detected dead Unknown pod: $ns/$pod. Force deleting to unblock StatefulSet..."
+                    kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true
+                  fi
+                done
+
+                # 2. Clean up pods stuck in Terminating with deletionTimestamp (unresponsive controllers)
+                kubectl get pods -A -o jsonpath='{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null | while read ns pod; do
+                  if [ -n "$pod" ] && [ -n "$ns" ]; then
+                    echo "[POWER-RECOVERY] Detected stuck Terminating pod: $ns/$pod. Force deleting..."
+                    kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true
+                  fi
+                done
+
+                sleep 15
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
