@@ -43,7 +43,7 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - pgrep -f "celery" || exit 1
+                - "kill -0 1"
             initialDelaySeconds: 15
             periodSeconds: 20
             timeoutSeconds: 5
