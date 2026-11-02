@@ -36,7 +36,7 @@ spec:
                   key: MEILI_MASTER_KEY
                   optional: true
             - name: MEILI_MAX_INDEXING_MEMORY
-              value: "200MB"
+              value: "500MB"
           readinessProbe:
             httpGet:
               path: /health
