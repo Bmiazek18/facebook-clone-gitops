@@ -15,12 +15,20 @@ data:
         include /etc/nginx/mime.types;
         default_type application/octet-stream;
         
+        server_tokens off;
         sendfile on;
         tcp_nopush on;
         tcp_nodelay on;
         keepalive_timeout 65;
         types_hash_max_size 2048;
         client_max_body_size 100M;
+
+        gzip on;
+        gzip_vary on;
+        gzip_proxied any;
+        gzip_comp_level 5;
+        gzip_min_length 1024;
+        gzip_types application/json text/plain application/xml application/javascript text/css;
 
         resolver kube-dns.kube-system.svc.cluster.local valid=10s;
 

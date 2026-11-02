@@ -9,6 +9,8 @@ data:
   redis-additional.conf: |
     maxmemory 384mb
     maxmemory-policy allkeys-lru
+    appendonly yes
+    appendfsync everysec
     
     # Redis ACL: Default user preserved for liveness probes, exporter, and internal healthchecks
     user default on nopass ~* &* +@all
