@@ -56,8 +56,14 @@ spec:
         - -base-path
         - /files/
         - -behind-proxy
+        - -max-size
+        - "5368709120"
         - -hooks-http
         - http://video-abr-service.apps.svc.cluster.local:8085/hooks
+        - -hooks-http-retry
+        - "3"
+        - -hooks-http-backoff
+        - "2"
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
         livenessProbe:

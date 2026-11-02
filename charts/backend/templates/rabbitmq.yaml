@@ -11,7 +11,13 @@ spec:
   
   # Wymuszenie konkretnego obrazu z panelem management
   image: rabbitmq:3.13-management
-  
+
+  # Konfiguracja zaawansowana brokera (optymalizacja pamieci i ochrona przed blokada publisherow)
+  rabbitmq:
+    additionalConfig: |
+      vm_memory_high_watermark.relative = 0.6
+      disk_free_limit.relative = 1.0
+
   # Zasoby skopiowane z Twojego manifestu
   resources:
     requests:
@@ -19,7 +25,7 @@ spec:
       memory: 256Mi 
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 768Mi
       
   # Konfiguracja dysku (PVC)
   persistence:
