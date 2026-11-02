@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8084"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: feed-edge-service-sa
-      {{- end }}
       containers:
         - name: feed-edge-service
           image: "{{ .Values.images.feedEdgeService.repository }}:{{ .Values.images.feedEdgeService.tag }}"

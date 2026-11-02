@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8083"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: notificationservice-sa
-      {{- end }}
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs

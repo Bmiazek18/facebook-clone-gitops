@@ -24,11 +24,7 @@ spec:
 
         prometheus.io/port: "8081"
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: userservice-edge-sa
-
-      {{- end }}
 
       containers:
         - name: user-edge-service

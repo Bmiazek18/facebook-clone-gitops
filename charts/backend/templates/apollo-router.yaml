@@ -16,11 +16,7 @@ spec:
       labels:
         app: apollo-router
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: apollo-router-sa
-
-      {{- end }}
 
       containers:
         - name: apollo-router

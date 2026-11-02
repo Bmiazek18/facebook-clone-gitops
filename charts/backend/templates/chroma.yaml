@@ -19,9 +19,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: chroma-sa
-      {{- end }}
       containers:
         - name: chroma
           image: "{{ .Values.images.chroma.repository | default "chromadb/chroma" }}:{{ .Values.images.chroma.tag | default "0.6.3" }}"

@@ -19,9 +19,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9098"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: groups-service-sa
-      {{- end }}
       containers:
         - name: groups-service
           image: "{{ .Values.images.groupsService.repository | default "ghcr.io/bmiazek18/facebook-clone-groups-service" }}:{{ .Values.images.groupsService.tag | default "latest" }}"

@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8099"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: marketplace-edge-service-sa
-      {{- end }}
       containers:
         - name: marketplace-edge-service
           image: "{{ .Values.images.marketplaceEdgeService.repository | default "ghcr.io/bmiazek18/facebook-clone-marketplace-edge-service" }}:{{ .Values.images.marketplaceEdgeService.tag | default "latest" }}"

@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8000"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: meta-ai-service-sa
-      {{- end }}
       containers:
         - name: meta-ai-service
           image: "{{ .Values.images.metaAiService.repository | default "ghcr.io/bmiazek18/facebook-clone-meta-ai-service" }}:{{ .Values.images.metaAiService.tag | default "latest" }}"

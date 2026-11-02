@@ -23,9 +23,7 @@ spec:
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: vllm-sa
-      {{- end }}
       {{- if or (and .Values.vllm .Values.vllm.runtimeClassName) .Values.runtimeClassName }}
       runtimeClassName: {{ .Values.vllm.runtimeClassName | default .Values.runtimeClassName }}
       {{- end }}

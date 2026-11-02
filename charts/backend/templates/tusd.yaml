@@ -17,11 +17,7 @@ spec:
       labels:
         app: tusd
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: tusd-sa
-
-      {{- end }}
 
       containers:
       - name: tusd

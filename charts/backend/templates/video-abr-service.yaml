@@ -17,11 +17,7 @@ spec:
       labels:
         app: video-abr-service
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: video-abr-service-sa
-
-      {{- end }}
 
       containers:
         - name: video-abr-service

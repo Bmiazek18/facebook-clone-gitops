@@ -236,8 +236,10 @@ vllmPersistence:
   size: 40Gi
   accessMode: ReadWriteOnce
   storageClass: local-path
-istio:
-  enabled: false
+networkPolicies:
+  enabled: true
+grpcMtls:
+  enabled: true
 kafka:
   enabled: true
   partitions: 3

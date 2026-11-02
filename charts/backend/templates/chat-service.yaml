@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8087"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: chat-service-sa
-      {{- end }}
       containers:
         - name: chat-service
           image: "{{ .Values.images.chatService.repository }}:{{ .Values.images.chatService.tag }}"

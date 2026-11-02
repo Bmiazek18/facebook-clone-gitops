@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8000"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: inference-service-sa
-      {{- end }}
       containers:
         - name: inference-service
           image: "{{ .Values.images.inferenceService.repository | default "ghcr.io/bmiazek18/facebook-clone-inference-service" }}:{{ .Values.images.inferenceService.tag | default "latest" }}"

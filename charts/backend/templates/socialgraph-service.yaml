@@ -24,11 +24,7 @@ spec:
 
         prometheus.io/port: "8082"
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: socialgraph-service-sa
-
-      {{- end }}
 
       containers:
         - name: socialgraph-service

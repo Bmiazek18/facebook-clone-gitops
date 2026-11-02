@@ -25,11 +25,7 @@ spec:
 
         prometheus.io/port: "8087"
     spec:
-      {{- if .Values.istio.enabled }}
-
       serviceAccountName: search-service-sa
-
-      {{- end }}
 
       containers:
         - name: search-service

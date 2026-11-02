@@ -21,9 +21,7 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8095"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: analytics-service-sa
-      {{- end }}
       containers:
         - name: analytics-service
           image: "{{ .Values.images.analyticsService.repository | default "ghcr.io/bmiazek18/facebook-clone-analytics-service" }}:{{ .Values.images.analyticsService.tag | default "latest" }}"

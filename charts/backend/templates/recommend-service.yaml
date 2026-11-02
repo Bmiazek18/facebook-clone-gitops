@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8096"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: recommend-service-sa
-      {{- end }}
       containers:
         - name: recommend-service
           image: "{{ .Values.images.recommendService.repository | default "ghcr.io/bmiazek18/facebook-clone-recommend-service" }}:{{ .Values.images.recommendService.tag | default "latest" }}"

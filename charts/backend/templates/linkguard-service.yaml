@@ -20,9 +20,7 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8086"
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: linkguard-service-sa
-      {{- end }}
       containers:
         - name: linkguard-service
           image: "{{ .Values.images.linkguardService.repository | default "ghcr.io/bmiazek18/facebook-clone-linkguard-service" }}:{{ .Values.images.linkguardService.tag | default "latest" }}"

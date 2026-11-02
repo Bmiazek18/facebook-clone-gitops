@@ -16,9 +16,7 @@ spec:
       labels:
         app: linkguard-worker
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: linkguard-worker-sa
-      {{- end }}
       containers:
         - name: linkguard-worker
           image: "{{ .Values.images.linkguardService.repository | default "ghcr.io/bmiazek18/facebook-clone-linkguard-service" }}:{{ .Values.images.linkguardService.tag | default "latest" }}"

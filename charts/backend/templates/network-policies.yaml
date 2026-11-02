@@ -1,0 +1,317 @@
+{{- if .Values.networkPolicies.enabled }}
+# ==============================================================================
+# Zero-Trust Kubernetes Network Policies (L3/L4 Firewall Rules)
+# Enforced at kernel level (eBPF/iptables) with ZERO RAM sidecar overhead
+# ==============================================================================
+
+# 1. Default Deny-All Ingress for the apps namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# 2. Allow Core DNS resolution (Egress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3. Allow Public / Gateway Ingress (Apollo Router, Tusd, Analytics, MQTT, API Gateway)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-public-ingress-gateway
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["apollo-router", "tusd", "analytics-service", "mqtt-broker", "api-gateway"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - {} # Allow ingress from ingress-controller, cloudflared, Nuxt frontend, and clients
+---
+# 4. Allow Apollo Router to communicate with Edge BFF Services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-apollo-to-edge
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "meta-ai-service", "recommend-service"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: apollo-router
+---
+# 5. Allow Edge BFF Services to communicate with Core Services (gRPC & HTTP)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-edge-to-core
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["userservice", "socialgraph-service", "feedservice", "chat-service", "marketplace-service", "groups-service", "search-service", "notificationservice", "video-abr-service", "linkguard-service", "inference-service"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "userservice", "feedservice", "chat-service", "socialgraph-service", "linkguard-worker", "meta-ai-service"]
+---
+# 6. Database Firewall: PostgreSQL (CloudNativePG)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: cnpg.io/cluster
+        operator: In
+        values: ["postgres-user", "postgres-feed", "postgres-notifications", "postgres-keycloak"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "feedservice", "chat-service", "notificationservice", "marketplace-service", "groups-service", "keycloak", "postgres-role-provisioner"]
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# 7. Kafka Firewall: ONLY Backend Streaming Services & Workers
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kafka-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      strimzi.io/cluster: kafka
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "feedservice", "chat-service", "analytics-service", "marketplace-service", "groups-service", "notificationservice", "debezium-connect"]
+      ports:
+        - protocol: TCP
+          port: 9092
+        - protocol: TCP
+          port: 9093
+---
+# 8. Redis Firewall: ONLY Authorized Caching Services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redis-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service"]
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+# 9. ClickHouse Firewall: ONLY analytics-service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clickhouse-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: clickhouse-analytics
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["analytics-service"]
+      ports:
+        - protocol: TCP
+          port: 8123
+        - protocol: TCP
+          port: 9000
+---
+# 10. MinIO Firewall: ONLY Media Upload / Storage Workloads & Provisioner
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-minio-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      v1.min.io/tenant: minio
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "chat-service", "video-abr-service", "tusd", "meta-ai-service", "minio-provisioner"]
+      ports:
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 80
+---
+# 11. Neo4j Firewall: ONLY socialgraph-service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-neo4j-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: neo4j
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["socialgraph-service"]
+      ports:
+        - protocol: TCP
+          port: 7687
+        - protocol: TCP
+          port: 7474
+---
+# 12. AI Stack Firewall: Chroma & vLLM ONLY from meta-ai-service & inference-service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ai-stack-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["chroma", "vllm"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["meta-ai-service", "inference-service"]
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# 13. Observability Firewall: Allow Prometheus / OTel Collector Metrics Scraping
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-observability-scraping
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: ["observability", "monitoring", "kube-system"]
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["otel-collector", "prometheus"]
+{{- end }}

@@ -1,0 +1,86 @@
+{{- if .Values.grpcMtls.enabled }}
+# ==============================================================================
+# cert-manager PKI for Enterprise Zero-Trust gRPC Mutual TLS (mTLS)
+# Issues internal X.509 certificates for secure service-to-service RPCs
+# ==============================================================================
+
+# 1. Self-signed Issuer to bootstrap root CA
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grpc-root-selfsigned-issuer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selfSigned: {}
+---
+# 2. Internal Root CA Certificate
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grpc-root-ca-cert
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  isCA: true
+  commonName: "facebook-clone-grpc-root-ca"
+  secretName: grpc-root-ca-secret
+  duration: 87600h # 10 years
+  renewBefore: 720h # 30 days
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: grpc-root-selfsigned-issuer
+    kind: Issuer
+---
+# 3. Intermediate CA Issuer that issues service certificates using root CA
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grpc-internal-ca-issuer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  ca:
+    secretName: grpc-root-ca-secret
+---
+# 4. Dual Client/Server Certificates for all gRPC microservices
+{{- $grpcServices := list "userservice" "userservice-edge" "socialgraph-service" "socialgraph-edge" "search-service" "video-abr-service" "feedservice" "feed-edge-service" "chat-service" "chat-edge-service" "marketplace-service" "marketplace-edge-service" "groups-service" "notificationservice" "recommend-service" "analytics-service" "meta-ai-service" }}
+{{- range $grpcServices }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ . }}-grpc-cert
+  namespace: {{ $.Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: {{ . }}-grpc-tls
+  issuerRef:
+    name: grpc-internal-ca-issuer
+    kind: Issuer
+  commonName: {{ . }}
+  dnsNames:
+    - {{ . }}
+    - {{ . }}.{{ $.Release.Namespace | default "apps" }}
+    - {{ . }}.{{ $.Release.Namespace | default "apps" }}.svc
+    - {{ . }}.{{ $.Release.Namespace | default "apps" }}.svc.cluster.local
+    - localhost
+    - 127.0.0.1
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+    - client auth
+  duration: 2160h # 90 days
+  renewBefore: 360h # 15 days
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+---
+{{- end }}
+{{- end }}

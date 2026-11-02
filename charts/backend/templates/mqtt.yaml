@@ -51,9 +51,7 @@ spec:
       labels:
         app: mqtt-broker
     spec:
-      {{- if .Values.istio.enabled }}
       serviceAccountName: mqtt-broker-sa
-      {{- end }}
       containers:
         - name: mosquitto
           image: iegomez/mosquitto-go-auth:latest
