@@ -21,6 +21,8 @@
       kubelet-arg:
         - "protect-kernel-defaults=false"
         - "node-status-update-frequency=10s"
+        - "image-gc-high-threshold=80"
+        - "image-gc-low-threshold=60"
   notify: Restart k3s
 
 - name: Create systemd override directory for K3s LXC compatibility
