@@ -96,15 +96,21 @@ spec:
               value: "search-service"
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+          startupProbe:
+            grpc:
+              port: 9097
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             grpc:
               port: 9097
-            initialDelaySeconds: 15
+            initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             grpc:
               port: 9097
-            initialDelaySeconds: 30
+            initialDelaySeconds: 15
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
