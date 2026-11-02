@@ -63,6 +63,9 @@ spec:
               containerPort: 8086
             - name: grpc
               containerPort: 9092
+          envFrom:
+            - configMapRef:
+                name: backend-runtime-config
           env:
             - name: SPRING_DATASOURCE_URL
               valueFrom:

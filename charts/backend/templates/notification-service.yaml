@@ -21,6 +21,10 @@ spec:
         prometheus.io/port: "8083"
     spec:
       serviceAccountName: notificationservice-sa
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs
@@ -43,12 +47,24 @@ spec:
       {{- end }}
       containers:
         - name: notificationservice
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
           image: "{{ .Values.images.notificationService.repository | default "ghcr.io/bmiazek18/facebook-clone-notification-service" }}:{{ .Values.images.notificationService.tag | default "latest" }}"
           ports:
             - name: http
               containerPort: 8083
             - name: grpc
               containerPort: 9093
+          envFrom:
+            - configMapRef:
+                name: backend-runtime-config
           env:
             - name: SPRING_DATASOURCE_URL
               valueFrom:

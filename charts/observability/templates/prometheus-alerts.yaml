@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: prometheus-alerts
+  namespace: {{ .Values.namespace | default "apps" }}
+  labels:
+    app.kubernetes.io/name: prometheus-alerts
+    app.kubernetes.io/part-of: facebook-clone
+data:
+  alerts.yml: |
+    groups:
+      - name: cluster-infrastructure-alerts
+        rules:
+          - alert: PodCrashLooping
+            expr: rate(kube_pod_container_status_restarts_total[10m]) > 0.1
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pod {{ $labels.pod }} w namespace {{ $labels.namespace }} restartuje się zbyt często (CrashLoopBackOff)"
+              description: "Kontener {{ $labels.container }} doświadczył restartów ze wskaźnikiem {{ $value }} restartów/sek."
+
+          - alert: ContainerOomKilled
+            expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} > 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Kontener {{ $labels.container }} w podzie {{ $labels.pod }} został zabity przez brak pamięci RAM (OOMKilled)"
+              description: "Proces przekroczył limit pamięci podany w specyfikacji K8s i został ubity przez kernel."
+
+          - alert: PodHighMemory
+            expr: container_memory_working_set_bytes{container!=""} / container_spec_memory_limit_bytes{container!=""} > 0.90
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Kontener {{ $labels.container }} zbliża się do limitu RAM (> 90%)"
+              description: "Aktualne zużycie pamięci to {{ $value | humanizePercentage }} limitu kontenera."
+
+      - name: database-and-storage-alerts
+        rules:
+          - alert: PostgresStorageLow
+            expr: (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) < 0.15
+            for: 10m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pojemność dysku PVC dla bazy danych poniżej 15%"
+              description: "Wolumen {{ $labels.persistentvolumeclaim }} ma mniej niż 15% wolnego miejsca. Wymagane zwiększenie PVC."
+
+          - alert: DatabaseDown
+            expr: probe_success == 0 or up{job=~".*postgres.*|.*redis.*|.*clickhouse.*"} == 0
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Instancja bazy danych {{ $labels.instance }} jest niedostępna"
+              description: "Brak pomyślnej odpowiedzi z bazy danych przez ponad 2 minuty."
+
+      - name: application-performance-alerts
+        rules:
+          - alert: HighHttp5xxErrorRate
+            expr: rate(http_server_requests_seconds_count{status=~"5.."}[5m]) / rate(http_server_requests_seconds_count[5m]) > 0.05
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Wysoki odsetek błędów HTTP 5xx w serwisie {{ $labels.app }} (> 5%)"
+              description: "Odsetek błędów wewnętrznych wynosi {{ $value | humanizePercentage }}."
+
+          - alert: HighDatabaseConnectionPoolSaturation
+            expr: (hikaricp_connections_active / hikaricp_connections_max) > 0.85
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Pula połączeń HikariCP w {{ $labels.application }} bliska wyczerpania (> 85%)"
+              description: "Aktywne połączenia bazy danych stanowią {{ $value | humanizePercentage }} puli."
