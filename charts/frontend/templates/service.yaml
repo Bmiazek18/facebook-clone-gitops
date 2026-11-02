@@ -3,7 +3,8 @@ kind: Service
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "5"
-  name: {{ .Release.Name }}-svc
+  name: facebook-frontend-svc
+  namespace: {{ .Release.Namespace | default "apps" }}
 spec:
   type: {{ .Values.service.type }}
   ports:
@@ -11,3 +12,20 @@ spec:
       targetPort: {{ .Values.service.targetPort }}
   selector:
     app: {{ .Release.Name }}
+{{- if ne .Release.Name "facebook-frontend" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  name: {{ .Release.Name }}-svc
+  namespace: {{ .Release.Namespace | default "apps" }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort }}
+  selector:
+    app: {{ .Release.Name }}
+{{- end }}

@@ -120,7 +120,16 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: ["apollo-router", "tusd", "analytics-service", "mqtt-broker", "api-gateway"]
+        values:
+          - "apollo-router"
+          - "tusd"
+          - "analytics-service"
+          - "mqtt-broker"
+          - "api-gateway"
+          - "keycloak"
+          - "facebook-clone-frontend"
+          - "facebook-frontend"
+          - "frontend"
   policyTypes:
     - Ingress
   ingress:
@@ -199,6 +208,29 @@ spec:
         - protocol: TCP
           port: 5432
 ---
+# 6B. Database Firewall: Standalone PostgreSQL for Keycloak
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-keycloak-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres-keycloak
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: keycloak
+      ports:
+        - protocol: TCP
+          port: 5432
+---
 # 7. Kafka Firewall: ONLY Backend Streaming Services & Workers
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -246,7 +278,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service"]
+                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service", "facebook-clone-frontend", "facebook-frontend", "frontend"]
       ports:
         - protocol: TCP
           port: 6379
