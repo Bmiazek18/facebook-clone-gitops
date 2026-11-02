@@ -21,7 +21,8 @@ spec:
         - name: keycloak
           image: {{ .Values.keycloak.image }}
           args:
-            - "start-dev"
+            - "start"
+            - "--optimized"
             - "--import-realm"
             - "--spi-action-token-handler-action-token-example-enabled=true"
             - "--spi-action-token-handler-action-token-example-hmac-secret={{ .Values.keycloak.actionTokenSecret }}"
