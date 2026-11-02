@@ -682,10 +682,17 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "https://lab-bm.com/api/auth/callback"
+        "https://lab-bm.com/*",
+        "https://lab-bm.com/api/auth/callback",
+        "https://*.lab-bm.com/*",
+        "http://localhost:3000/*",
+        "http://localhost:3000/api/auth/callback"
       ],
       "webOrigins": [
-        ""
+        "https://lab-bm.com",
+        "https://*.lab-bm.com",
+        "http://localhost:3000",
+        "+"
       ],
       "notBefore": 0,
       "bearerOnly": false,

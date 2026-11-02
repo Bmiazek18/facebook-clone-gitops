@@ -6,6 +6,8 @@ supergraph:
 cors:
   allow_any_origin: "${env.APOLLO_CORS_ALLOW_ALL:-false}"
   origins:
+    - "https://lab-bm.com"
+    - "https://www.lab-bm.com"
     - "http://localhost:3000"
     - "http://localhost:8080"
     - "https://facebook-clone.local"
