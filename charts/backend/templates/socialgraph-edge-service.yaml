@@ -45,7 +45,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: -Xms256m -Xmx512m
+              value: "-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m"
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

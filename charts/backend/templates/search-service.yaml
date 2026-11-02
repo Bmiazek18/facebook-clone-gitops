@@ -91,7 +91,7 @@ spec:
             - name: OTEL_SERVICE_NAME
               value: "search-service"
             - name: JAVA_TOOL_OPTIONS
-              value: -Xms64m -Xmx128m
+              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
           readinessProbe:
             grpc:
               port: 9097

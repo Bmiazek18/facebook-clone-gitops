@@ -60,6 +60,12 @@ spec:
                 fi
               done
 
+              # 1.1 Configure lifecycle rules (clean incomplete multipart uploads after 7 days)
+              echo "Configuring bucket ILM rules for incomplete multipart cleanup..."
+              for bucket in avatars posts reels chat-media; do
+                mc ilm rule add myminio/$bucket --abort-incomplete-multipart-upload-days 7 2>/dev/null || true
+              done
+
               # 2. Create dedicated least-privilege IAM user for microservices
               echo "Provisioning dedicated microservice IAM user: $MINIO_APP_ACCESS_KEY..."
               mc admin user add myminio "$MINIO_APP_ACCESS_KEY" "$MINIO_APP_SECRET_KEY" || true

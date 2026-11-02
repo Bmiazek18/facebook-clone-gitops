@@ -34,10 +34,10 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 256Mi
+            memory: 512Mi
           limits:
             cpu: 1000m
-            memory: 1Gi
+            memory: 1536Mi
         env:
         - name: NEO4J_AUTH
           valueFrom:
@@ -47,7 +47,7 @@ spec:
         - name: NEO4J_server_config_strict__validation_enabled
           value: "false"
         - name: NEO4J_server_memory_pagecache_size
-          value: "512m"
+          value: "256m"
         - name: NEO4J_server_memory_heap_initial__size
           value: "512m"
         - name: NEO4J_server_memory_heap_max__size

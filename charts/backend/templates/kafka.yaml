@@ -55,6 +55,14 @@ spec:
               value: {{ .Values.kafka.partitions | default 3 | quote }}
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
               value: "true"
+            - name: KAFKA_LOG_RETENTION_HOURS
+              value: "48"
+            - name: KAFKA_LOG_RETENTION_BYTES
+              value: "8589934592"
+            - name: KAFKA_LOG_SEGMENT_BYTES
+              value: "1073741824"
+            - name: KAFKA_LOG_CLEANER_ENABLE
+              value: "true"
             - name: CLUSTER_ID
               value: "4L622nShTZaJguTmggiznA"
             - name: KAFKA_JVM_PERFORMANCE_OPTS

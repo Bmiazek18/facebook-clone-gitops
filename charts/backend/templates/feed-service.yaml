@@ -144,7 +144,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: -Xms128m -Xmx256m
+              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
           readinessProbe:
             grpc:
               port: 9092
