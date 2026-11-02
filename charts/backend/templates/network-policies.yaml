@@ -130,6 +130,7 @@ spec:
           - "facebook-clone-frontend"
           - "facebook-frontend"
           - "frontend"
+          - "grafana"
   policyTypes:
     - Ingress
   ingress:
