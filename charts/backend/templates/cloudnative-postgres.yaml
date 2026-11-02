@@ -35,6 +35,11 @@ spec:
       max_worker_processes: "2"
       max_parallel_workers_per_gather: "1"
       max_parallel_workers: "2"
+      autovacuum_vacuum_scale_factor: "0.05"
+      autovacuum_analyze_scale_factor: "0.02"
+      autovacuum_max_workers: "3"
+      autovacuum_vacuum_cost_limit: "500"
+      track_io_timing: "on"
   
   bootstrap:
     initdb:
@@ -171,6 +176,11 @@ spec:
       max_worker_processes: "2"
       max_parallel_workers_per_gather: "1"
       max_parallel_workers: "2"
+      autovacuum_vacuum_scale_factor: "0.05"
+      autovacuum_analyze_scale_factor: "0.02"
+      autovacuum_max_workers: "3"
+      autovacuum_vacuum_cost_limit: "500"
+      track_io_timing: "on"
   
   bootstrap:
     initdb:
@@ -328,6 +338,11 @@ spec:
       max_worker_processes: "2"
       max_parallel_workers_per_gather: "1"
       max_parallel_workers: "2"
+      autovacuum_vacuum_scale_factor: "0.05"
+      autovacuum_analyze_scale_factor: "0.02"
+      autovacuum_max_workers: "3"
+      autovacuum_vacuum_cost_limit: "500"
+      track_io_timing: "on"
   
   bootstrap:
     initdb:
