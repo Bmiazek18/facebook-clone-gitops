@@ -94,7 +94,7 @@ data:
         "database.hostname": "postgresql-user",
         "database.port": "5432",
         "database.user": "postgres",
-        "database.password": {{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | default "change-me-secure-password" | quote }},
+        "database.password": "${USER_DB_PASS}",
         "database.dbname": "users_db",
         "topic.prefix": "cdc_user",
         "table.include.list": "public.outbox_messages",
@@ -115,7 +115,7 @@ data:
         "database.hostname": "postgresql-feed",
         "database.port": "5432",
         "database.user": "postgres",
-        "database.password": {{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | default "change-me-secure-password" | quote }},
+        "database.password": "${FEED_DB_PASS}",
         "database.dbname": "feed_db",
         "topic.prefix": "cdc_feed",
         "table.include.list": "public.feed_outbox_messages",
@@ -147,6 +147,19 @@ spec:
       containers:
         - name: register-connectors
           image: curlimages/curl:8.7.1
+          env:
+            - name: USER_DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+                  optional: true
+            - name: FEED_DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-feed-secret
+                  key: password
+                  optional: true
           volumeMounts:
             - name: connectors-config
               mountPath: /config
@@ -163,8 +176,10 @@ spec:
               
               for f in /config/*.json; do
                 echo "Registering connector from $f..."
+                sed -e "s|\${USER_DB_PASS}|${USER_DB_PASS}|g" \
+                    -e "s|\${FEED_DB_PASS}|${FEED_DB_PASS}|g" "$f" > /tmp/payload.json
                 curl -i -X POST -H "Accept:application/json" -H "Content-Type:application/json" \
-                  http://debezium-connect:8083/connectors/ -d @"$f" || true
+                  http://debezium-connect:8083/connectors/ -d @/tmp/payload.json || true
               done
               
               echo "Listing active connectors:"

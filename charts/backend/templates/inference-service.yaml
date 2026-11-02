@@ -33,6 +33,18 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
           resources:
             {{- toYaml .Values.inferenceResources | nindent 12 }}
 ---
