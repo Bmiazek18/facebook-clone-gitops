@@ -10,6 +10,25 @@ data:
     <clickhouse>
         <max_server_memory_usage>1610612736</max_server_memory_usage>
     </clickhouse>
+  analytics_app.xml: |
+    <clickhouse>
+        <users>
+            <analytics_app>
+                <password>{{ .Values.secrets.CLICKHOUSE_PASSWORD | default "change-me-analytics-password" }}</password>
+                <networks>
+                    <ip>::/0</ip>
+                </networks>
+                <profile>default</profile>
+                <quota>default</quota>
+                <allow_databases>
+                    <database>analytics_db</database>
+                    <database>system</database>
+                </allow_databases>
+            </analytics_app>
+        </users>
+    </clickhouse>
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS analytics_db;
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -39,9 +58,9 @@ spec:
               containerPort: 9000
           env:
             - name: CLICKHOUSE_PASSWORD
-              value: {{ .Values.secrets.CLICKHOUSE_PASSWORD | default "default_password" | quote }}
+              value: {{ .Values.secrets.CLICKHOUSE_ADMIN_PASSWORD | default .Values.secrets.CLICKHOUSE_PASSWORD | default "default_password" | quote }}
             - name: CLICKHOUSE_USER
-              value: "default"
+              value: {{ .Values.secrets.CLICKHOUSE_ADMIN_USER | default "default" | quote }}
             - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
               value: "1"
           resources:
@@ -57,6 +76,12 @@ spec:
             - name: clickhouse-config
               mountPath: /etc/clickhouse-server/config.d/memory.xml
               subPath: memory.xml
+            - name: clickhouse-config
+              mountPath: /etc/clickhouse-server/users.d/analytics_app.xml
+              subPath: analytics_app.xml
+            - name: clickhouse-config
+              mountPath: /docker-entrypoint-initdb.d/init.sql
+              subPath: init.sql
       volumes:
         - name: clickhouse-config
           configMap:

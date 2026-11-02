@@ -8,13 +8,13 @@ metadata:
 type: Opaque
 stringData:
   config.env: |-
-    export MINIO_ROOT_USER={{ .Values.secrets.MINIO_ACCESS_KEY | default "minioadmin" }}
-    export MINIO_ROOT_PASSWORD={{ .Values.secrets.MINIO_SECRET_KEY | default "minioadmin" }}
+    export MINIO_ROOT_USER={{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" }}
+    export MINIO_ROOT_PASSWORD={{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" }}
     export MINIO_BROWSER=on
-  rootUser: {{ .Values.secrets.MINIO_ACCESS_KEY | default "minioadmin" | quote }}
-  rootPassword: {{ .Values.secrets.MINIO_SECRET_KEY | default "minioadmin" | quote }}
-  accesskey: {{ .Values.secrets.MINIO_ACCESS_KEY | default "minioadmin" | quote }}
-  secretkey: {{ .Values.secrets.MINIO_SECRET_KEY | default "minioadmin" | quote }}
+  rootUser: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
+  rootPassword: {{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" | quote }}
+  accesskey: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
+  secretkey: {{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" | quote }}
 
 ---
 apiVersion: minio.min.io/v2

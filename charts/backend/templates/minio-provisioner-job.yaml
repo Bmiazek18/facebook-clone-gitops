@@ -1,0 +1,98 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-provisioner
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  labels:
+    app.kubernetes.io/name: minio-provisioner
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: minio-provisioner
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: provisioner
+          image: minio/mc:RELEASE.2024-01-28T16-07-36Z
+          env:
+            - name: MINIO_ROOT_USER
+              value: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
+            - name: MINIO_ROOT_PASSWORD
+              value: {{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" | quote }}
+            - name: MINIO_APP_ACCESS_KEY
+              value: {{ .Values.secrets.MINIO_ACCESS_KEY | default "facebook_app" | quote }}
+            - name: MINIO_APP_SECRET_KEY
+              value: {{ .Values.secrets.MINIO_SECRET_KEY | default "change-me-app-secure-password" | quote }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "Waiting for MinIO service to become ready..."
+              until mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; do
+                echo "MinIO not ready yet, waiting 3s..."
+                sleep 3
+              done
+              echo "Connected to MinIO as root admin."
+
+              # 1. Create standard application storage buckets
+              echo "Ensuring application buckets exist..."
+              for bucket in avatars posts reels chat-media; do
+                mc mb --ignore-existing "myminio/$bucket"
+                mc anonymous set download "myminio/$bucket" || true
+              done
+
+              # 2. Create dedicated least-privilege IAM user for microservices
+              echo "Provisioning dedicated microservice IAM user: $MINIO_APP_ACCESS_KEY..."
+              mc admin user add myminio "$MINIO_APP_ACCESS_KEY" "$MINIO_APP_SECRET_KEY" || true
+
+              # 3. Create and attach bucket-level policy (deny admin actions)
+              cat <<EOF > /tmp/app-media-policy.json
+              {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:GetBucketLocation",
+                      "s3:ListBucket",
+                      "s3:ListBucketMultipartUploads"
+                    ],
+                    "Resource": [
+                      "arn:aws:s3:::avatars",
+                      "arn:aws:s3:::posts",
+                      "arn:aws:s3:::reels",
+                      "arn:aws:s3:::chat-media"
+                    ]
+                  },
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:GetObject",
+                      "s3:PutObject",
+                      "s3:DeleteObject",
+                      "s3:ListMultipartUploadParts",
+                      "s3:AbortMultipartUpload"
+                    ],
+                    "Resource": [
+                      "arn:aws:s3:::avatars/*",
+                      "arn:aws:s3:::posts/*",
+                      "arn:aws:s3:::reels/*",
+                      "arn:aws:s3:::chat-media/*"
+                    ]
+                  }
+                ]
+              }
+              EOF
+
+              mc admin policy create myminio app-media-policy /tmp/app-media-policy.json 2>/dev/null || mc admin policy update myminio app-media-policy /tmp/app-media-policy.json
+              mc admin policy attach myminio app-media-policy --user "$MINIO_APP_ACCESS_KEY"
+
+              echo "MinIO IAM user and Least Privilege bucket policies provisioned successfully!"

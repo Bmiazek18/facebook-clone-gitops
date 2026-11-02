@@ -37,10 +37,12 @@ spec:
           vault kv put -address=http://vault:8200 secret/backend-runtime-secrets \
             SPRING_DATASOURCE_USERNAME={{ .Values.secrets.SPRING_DATASOURCE_USERNAME | quote }} \
             SPRING_DATASOURCE_PASSWORD={{ .Values.secrets.SPRING_DATASOURCE_PASSWORD | quote }} \
-            CLICKHOUSE_USER={{ .Values.secrets.CLICKHOUSE_USER | default "default" | quote }} \
-            CLICKHOUSE_PASSWORD={{ .Values.secrets.CLICKHOUSE_PASSWORD | default "default_password" | quote }} \
+            CLICKHOUSE_USER={{ .Values.secrets.CLICKHOUSE_USER | default "analytics_app" | quote }} \
+            CLICKHOUSE_PASSWORD={{ .Values.secrets.CLICKHOUSE_PASSWORD | default "change-me-analytics-password" | quote }} \
             MINIO_ACCESS_KEY={{ .Values.secrets.MINIO_ACCESS_KEY | quote }} \
             MINIO_SECRET_KEY={{ .Values.secrets.MINIO_SECRET_KEY | quote }} \
+            REDIS_USER_APP_PASSWORD={{ .Values.secrets.REDIS_USER_APP_PASSWORD | default "change-me-redis-password" | quote }} \
+            REDIS_FEED_APP_PASSWORD={{ .Values.secrets.REDIS_FEED_APP_PASSWORD | default "change-me-redis-password" | quote }} \
             NEO4J_USER={{ .Values.secrets.NEO4J_USER | default "neo4j" | quote }} \
             NEO4J_PASSWORD={{ .Values.secrets.NEO4J_PASSWORD | quote }} \
             VAULT_TOKEN={{ .Values.config.VAULT_TOKEN | default "vault-root-token" | quote }} \
