@@ -34,6 +34,16 @@ receivers:
       service.namespace: security
       log.type: security_alert
 
+  # Zbieranie alertów bezpieczeństwa jądra Falco eBPF w formacie JSON do Loki
+  filelog/falco:
+    include:
+      - /var/log/falco_alerts.json
+    start_at: end
+    attributes:
+      service.name: falco-ebpf
+      service.namespace: security
+      log.type: security_alert
+
 
   # Odbiór telemetrii OTLP z aplikacji uruchomionych na VM
   otlp:
@@ -89,6 +99,6 @@ service:
       processors: [memory_limiter, resourcedetection, resource, batch]
       exporters: [otlp/gateway]
     logs:
-      receivers: [filelog, filelog/wazuh, otlp]
+      receivers: [filelog, filelog/wazuh, filelog/falco, otlp]
       processors: [memory_limiter, resourcedetection, resource, batch]
       exporters: [otlp/gateway]

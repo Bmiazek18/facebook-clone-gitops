@@ -1,0 +1,12 @@
+---
+# ==============================================================================
+# Falco eBPF Runtime Security Configuration
+# ==============================================================================
+enable_falco: true
+falco_version: "0.38.2"
+falco_driver: "modern_ebpf"
+falco_json_output: true
+falco_alerts_file: "/var/log/falco_alerts.json"
+falco_log_level: "info"
+falco_priority: "notice"
+falco_rules_file: "/etc/falco/falco_rules.local.yaml"

@@ -29,3 +29,17 @@ wazuh_server_ip: "192.168.0.210"
 wazuh_version: "4.9"
 wazuh_indexer_heap_mb: 1200
 
+# ==========================================
+# Falco eBPF Runtime Security
+# ==========================================
+enable_falco: true
+falco_version: "0.38.2"
+falco_driver: "modern_ebpf"
+
+# ==========================================
+# Velero Kubernetes Backup & Disaster Recovery
+# ==========================================
+enable_velero: true
+velero_version: "v1.14.0"
+velero_s3_bucket: "k3s-cluster-backups"
+

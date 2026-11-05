@@ -1,0 +1,15 @@
+---
+# ==============================================================================
+# Velero Kubernetes Backup & Disaster Recovery Configuration
+# ==============================================================================
+enable_velero: true
+velero_version: "v1.14.0"
+velero_namespace: "velero"
+velero_s3_bucket: "k3s-cluster-backups"
+velero_s3_url: "http://192.168.0.200:9000"
+velero_s3_region: "minio"
+velero_aws_access_key: "minioadmin"
+velero_aws_secret_key: "minioadmin"
+velero_schedule_cron: "0 2 * * *"
+velero_retention_ttl: "720h0m0s"
+velero_plugin_version: "v1.9.2"
