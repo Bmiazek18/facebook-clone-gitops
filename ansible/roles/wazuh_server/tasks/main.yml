@@ -75,6 +75,15 @@
 - name: Apply 7-day log retention policy and network whitelists
   ansible.builtin.import_tasks: retention.yml
 
+- name: Deploy custom K3s & Container security rules (/var/ossec/etc/rules/k3s_security_rules.xml)
+  ansible.builtin.template:
+    src: k3s_security_rules.xml.j2
+    dest: /var/ossec/etc/rules/k3s_security_rules.xml
+    owner: root
+    group: wazuh
+    mode: '0640'
+  notify: Restart wazuh-manager
+
 - name: Check for generated Wazuh passwords file
   ansible.builtin.stat:
     path: "{{ wazuh_admin_password_file }}"

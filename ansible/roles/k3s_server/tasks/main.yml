@@ -1,9 +1,20 @@
 ---
-- name: Ensure K3s config directory exists
+- name: Ensure K3s config and log directories exist
   ansible.builtin.file:
-    path: /etc/rancher/k3s
+    path: "{{ item }}"
     state: directory
     mode: '0755'
+  loop:
+    - /etc/rancher/k3s
+    - /var/lib/rancher/k3s/server/logs
+
+- name: Deploy Kubernetes API Server Audit Policy (/etc/rancher/k3s/audit-policy.yaml)
+  when: k3s_enable_audit_log | bool
+  ansible.builtin.template:
+    src: audit-policy.yaml.j2
+    dest: "{{ k3s_audit_policy_path }}"
+    mode: '0644'
+  notify: Restart k3s
 
 - name: Create K3s server configuration (/etc/rancher/k3s/config.yaml)
   ansible.builtin.copy:
@@ -15,6 +26,12 @@
         - servicelb
       write-kubeconfig-mode: "0644"
       flannel-backend: "{{ k3s_flannel_backend }}"
+      kube-apiserver-arg:
+        - "audit-log-path={{ k3s_audit_log_path }}"
+        - "audit-policy-file={{ k3s_audit_policy_path }}"
+        - "audit-log-maxsize={{ k3s_audit_log_maxsize }}"
+        - "audit-log-maxbackup={{ k3s_audit_log_maxbackup }}"
+        - "audit-log-maxage={{ k3s_audit_log_maxage }}"
       kube-controller-manager-arg:
         - "node-monitor-grace-period=20s"
         - "pod-eviction-timeout=1m"

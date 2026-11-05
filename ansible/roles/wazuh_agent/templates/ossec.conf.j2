@@ -105,4 +105,18 @@
     <log_format>syslog</log_format>
     <location>/var/log/dpkg.log</location>
   </localfile>
+
+  <!-- K3s Kubernetes API Server Audit Logs (Detects kubectl exec, privileged pods, and secrets access) -->
+  <localfile>
+    <log_format>json</log_format>
+    <location>/var/lib/rancher/k3s/server/logs/audit.log</location>
+  </localfile>
+
+  <!-- Container Lifecycle & Exec Monitoring (Docker & Containerd) -->
+  <wodle name="docker-listener">
+    <disabled>no</disabled>
+    <attempts>5</attempts>
+    <run_on_start>yes</run_on_start>
+  </wodle>
 </ossec_config>
+
