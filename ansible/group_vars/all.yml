@@ -19,3 +19,13 @@ cloudflare_tunnel_token: ""
 github_repo_url: "https://github.com/Bmiazek18/Facebook-clone1.git"
 github_repo_username: ""
 github_repo_password: ""
+
+# ==========================================
+# Wazuh SIEM & XDR Configuration (4GB Proxmox Tuned)
+# ==========================================
+enable_wazuh: true
+enable_wazuh_agent: true
+wazuh_server_ip: "192.168.0.210"
+wazuh_version: "4.9"
+wazuh_indexer_heap_mb: 1200
+

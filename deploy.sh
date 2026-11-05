@@ -22,19 +22,34 @@ terraform apply -auto-approve
 
 # 3. Odczytanie parametrów z Terraform
 CONTAINER_IP=$(terraform output -raw container_ip 2>/dev/null || echo "192.168.0.200")
-echo "✅ Węzeł utworzony z adresem IP: $CONTAINER_IP"
+WAZUH_IP=$(terraform output -raw wazuh_ip 2>/dev/null || echo "")
+echo "✅ Węzeł K3s utworzony z adresem IP: $CONTAINER_IP"
+if [ -n "$WAZUH_IP" ] && [ "$WAZUH_IP" != "disabled" ]; then
+  echo "✅ Węzeł Wazuh SIEM utworzony z adresem IP: $WAZUH_IP"
+fi
 
 # 4. Oczekiwanie na gotowość SSH
 echo ""
-echo "⏳ [2/3] Oczekiwanie na dostępność portu SSH ($CONTAINER_IP:22)..."
+echo "⏳ [2/3] Oczekiwanie na dostępność portu SSH dla węzłów..."
 for i in {1..30}; do
   if nc -z -w 2 "$CONTAINER_IP" 22 2>/dev/null; then
-    echo "✅ Port SSH jest otwarty i odpowiada!"
+    echo "✅ Port SSH węzła K3s ($CONTAINER_IP:22) jest otwarty i odpowiada!"
     break
   fi
-  echo "   ...oczekiwanie na SSH ($i/30)"
+  echo "   ...oczekiwanie na SSH K3s ($i/30)"
   sleep 2
 done
+
+if [ -n "$WAZUH_IP" ] && [ "$WAZUH_IP" != "disabled" ]; then
+  for i in {1..30}; do
+    if nc -z -w 2 "$WAZUH_IP" 22 2>/dev/null; then
+      echo "✅ Port SSH węzła Wazuh ($WAZUH_IP:22) jest otwarty i odpowiada!"
+      break
+    fi
+    echo "   ...oczekiwanie na SSH Wazuh ($i/30)"
+    sleep 2
+  done
+fi
 
 # 5. Konfiguracja systemu OS, GPU i K3s (Ansible)
 echo ""
@@ -45,5 +60,9 @@ ansible-playbook -i inventory.ini playbook.yml
 
 echo ""
 echo "================================================================="
-echo "  🎉 Sukces! Środowisko K3s, GPU i ArgoCD zostały skonfigurowane."
+echo "  🎉 Sukces! Środowisko K3s, GPU, Wazuh SIEM i GitOps gotowe."
+if [ -n "$WAZUH_IP" ] && [ "$WAZUH_IP" != "disabled" ]; then
+  echo "  🛡️ Wazuh SIEM Dashboard: https://$WAZUH_IP"
+  echo "     (Hasła wygenerowane na węźle w: /root/wazuh-passwords.txt)"
+fi
 echo "================================================================="

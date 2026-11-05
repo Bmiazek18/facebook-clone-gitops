@@ -12,10 +12,14 @@ infra/ansible/
 ├── roles/
 │   ├── proxmox_gpu/       # Konfiguracja udev i passthrough GPU na hoście Proxmox
 │   ├── system_common/     # Pakiety bazowe, sysctl, symlinki dla kontenera LXC
+│   ├── security_hardening/# Limity journald, sysctl hardening, fail2ban SSH
 │   ├── k3s_server/        # Instalacja K3s, drop-in systemd, flannel host-gw
 │   ├── nvidia_container/  # NVIDIA Container Toolkit, CDI specs, containerd runtime
-│   └── argocd_gitops/     # Namespaces, Argo CD, Cloudflare Tunnel, root app
+│   ├── argocd_gitops/     # Namespaces, Argo CD, Cloudflare Tunnel, root app
+│   ├── wazuh_server/      # Wazuh SIEM/XDR Server (Indexer, Manager, Dashboard) zoptymalizowany pod 4GB RAM
+│   └── wazuh_agent/       # Wazuh Agent na węźle K3s (FIM, rootcheck, integracja z SIEM)
 ├── inventory.ini          # Plik inwentarza hostów (generowany z Terraform lub ręczny)
+
 ├── inventory.ini.example  # Wzór pliku inwentarza
 ├── playbook.yml           # Główny playbook orkiestrujący role
 └── README.md
@@ -47,6 +51,10 @@ infra/ansible/
 
    # Tylko konfiguracja GitOps i Argo CD:
    ansible-playbook -i inventory.ini playbook.yml --tags "gitops,argocd"
+
+   # Tylko wdrożenie Wazuh SIEM i agentów:
+   ansible-playbook -i inventory.ini playbook.yml --tags "wazuh"
+
    ```
 
 ## Przekazywanie sekretów

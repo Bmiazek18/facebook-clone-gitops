@@ -4,8 +4,10 @@ Ten katalog przygotowuje klaster. Aplikacje żyją w Helm chartach i Argo CD.
 
 ## Co tworzy
 
-- kontener LXC na Proxmoxie pod klaster K3s
+- kontener LXC na Proxmoxie pod klaster K3s (`k8s-platform-01`, VM ID 400)
+- dedykowany kontener LXC na Proxmoxie pod **Wazuh SIEM / XDR** (`wazuh-siem-01`, VM ID 410, zoptymalizowany pod 4GB RAM + 4GB SWAP)
 - namespace'y `apps`, `infra` i `argocd`
+
 - Argo CD
 - `cloudflared` (Cloudflare Tunnel)
 - sekret repozytorium GitHub

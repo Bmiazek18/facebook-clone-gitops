@@ -139,3 +139,55 @@ variable "proxmox_host_ip" {
   type        = string
   default     = ""
 }
+
+# ==========================================
+# Wazuh SIEM & XDR Server (4GB Proxmox LXC)
+# ==========================================
+variable "enable_wazuh" {
+  type        = bool
+  description = "Włącz dedykowany kontener LXC dla Wazuh SIEM/XDR Server"
+  default     = true
+}
+
+variable "wazuh_vm_id" {
+  type        = number
+  description = "VM ID dla kontenera LXC z serwerem Wazuh SIEM"
+  default     = 410
+}
+
+variable "wazuh_hostname" {
+  type        = string
+  description = "Hostname kontenera LXC z serwerem Wazuh"
+  default     = "wazuh-siem-01"
+}
+
+variable "wazuh_ip" {
+  type        = string
+  description = "Statyczny adres IP dla serwera Wazuh (z maską CIDR)"
+  default     = "192.168.0.210/24"
+}
+
+variable "wazuh_cores" {
+  type        = number
+  description = "Liczba rdzeni CPU dla kontenera Wazuh"
+  default     = 2
+}
+
+variable "wazuh_memory" {
+  type        = number
+  description = "Pamięć RAM (MB) przydzielona do kontenera Wazuh (4 GB = 4096 MB)"
+  default     = 4096
+}
+
+variable "wazuh_swap" {
+  type        = number
+  description = "Pamięć SWAP (MB) przydzielona do kontenera Wazuh (4 GB = 4096 MB)"
+  default     = 4096
+}
+
+variable "wazuh_disk_size" {
+  type        = number
+  description = "Rozmiar dysku (GB) przydzielonego do kontenera Wazuh"
+  default     = 40
+}
+

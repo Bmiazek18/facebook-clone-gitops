@@ -1,0 +1,4 @@
+---
+wazuh_server_ip: "192.168.0.210"
+wazuh_agent_version: "4.9"
+wazuh_agent_group: "default"

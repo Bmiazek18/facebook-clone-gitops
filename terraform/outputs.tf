@@ -17,3 +17,14 @@ output "ansible_command" {
   description = "Polecenie uruchomienia Ansible po zakończeniu provisioning'u Terraform"
   value       = "cd ../ansible && ansible-playbook playbook.yml"
 }
+
+output "wazuh_ip" {
+  description = "Adres IP serwera Wazuh SIEM (jeśli włączony)"
+  value       = var.enable_wazuh ? split("/", var.wazuh_ip)[0] : "disabled"
+}
+
+output "wazuh_dashboard_url" {
+  description = "Adres URL do Wazuh Dashboard Web UI"
+  value       = var.enable_wazuh ? "https://${split("/", var.wazuh_ip)[0]}" : "disabled"
+}
+

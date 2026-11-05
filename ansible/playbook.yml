@@ -32,3 +32,24 @@
 
     - role: argocd_gitops
       tags: [gitops, argocd]
+
+    - role: wazuh_agent
+      when: enable_wazuh_agent | default(true) | bool
+      tags: [security, wazuh, wazuh_agent]
+
+# ==============================================================================
+# PLAY 3: WAZUH SIEM / XDR CONTAINER - ALL-IN-ONE 4GB TUNED DEPLOYMENT
+# ==============================================================================
+- name: "Wazuh SIEM: Bootstrap Wazuh Indexer, Manager and Dashboard (4GB Tuned)"
+  hosts: wazuh_server
+  gather_facts: true
+  roles:
+    - role: system_common
+      tags: [system, wazuh_server]
+
+    - role: security_hardening
+      tags: [security, hardening, wazuh_server]
+
+    - role: wazuh_server
+      tags: [security, wazuh, wazuh_server]
+

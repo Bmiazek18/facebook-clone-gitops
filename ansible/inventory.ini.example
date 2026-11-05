@@ -3,3 +3,7 @@ pve_node ansible_host=192.168.0.100 ansible_user=root
 
 [k3s_node]
 k8s_node ansible_host=192.168.0.200 ansible_user=root
+
+[wazuh_server]
+wazuh_node ansible_host=192.168.0.210 ansible_user=root
+
