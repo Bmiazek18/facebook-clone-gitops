@@ -1,0 +1,154 @@
+---
+# ==============================================================================
+# Cilium Zero-Trust Network Policies for Facebook Clone Architecture
+# Layer 3 / Layer 4 / Layer 7 (HTTP/gRPC/DNS) Security Enforcement via eBPF
+# ==============================================================================
+
+# 1. Base Policy: Allow Core DNS Resolution for all apps
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-kube-dns
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+
+---
+# 2. Layer 7 Policy: Apollo Router & GraphQL Edge Services Isolation
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: edge-gateway-l7-routing
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels:
+      app: edge-gateway
+  ingress:
+    - fromEntities:
+        - world
+        - host
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/health"
+              - method: POST
+                path: "/graphql"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            tier: backend
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: ".*"
+              - method: GET
+                path: "/actuator/health.*"
+
+---
+# 3. Layer 4 & L7 Policy: Database & Vector Search Zero-Trust Isolation
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: database-tier-protection
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels:
+      tier: database
+  ingress:
+    # PostgreSQL (5432) accessible ONLY from authorized Spring Boot backend services
+    - fromEndpoints:
+        - matchLabels:
+            tier: backend
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Redis (6379) accessible from backend services and real-time chat
+    - fromEndpoints:
+        - matchLabels:
+            tier: backend
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    # Qdrant Vector DB (6333, 6334) accessible ONLY from AI recommendation and search
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: recommend-service
+      toPorts:
+        - ports:
+            - port: "6333"
+              protocol: TCP
+            - port: "6334"
+              protocol: TCP
+    # ClickHouse Analytics (8123, 9000) accessible ONLY from telemetry and analytics workers
+    - fromEndpoints:
+        - matchLabels:
+            tier: analytics
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
+            - port: "9000"
+              protocol: TCP
+
+---
+# 4. Egress Policy: DNS-Aware Outbound Protection for AI Subsystems
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ai-egress-fqdn-lockdown
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels:
+      app: meta-ai-service
+  egress:
+    # Allow DNS resolution
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Restrict outbound HTTP/HTTPS exclusively to sanctioned external AI & HuggingFace endpoints
+    - toFQDNs:
+        - matchName: "api.openai.com"
+        - matchPattern: "*.huggingface.co"
+        - matchPattern: "*.hf.space"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

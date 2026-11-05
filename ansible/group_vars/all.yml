@@ -43,3 +43,13 @@ enable_velero: true
 velero_version: "v1.14.0"
 velero_s3_bucket: "k3s-cluster-backups"
 
+# ==========================================
+# Cilium eBPF CNI & Hubble Observability (Zero-Trust)
+# ==========================================
+enable_cilium: true
+cilium_cli_version: "v0.16.20"
+cilium_version: "1.16.3"
+cilium_wireguard_encryption: true
+cilium_kube_proxy_replacement: true
+cilium_hubble_ui_nodeport: 31235
+

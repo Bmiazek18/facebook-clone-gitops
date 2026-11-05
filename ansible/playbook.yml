@@ -26,6 +26,10 @@
     - role: k3s_server
       tags: [k3s, node_setup]
 
+    - role: cilium
+      when: enable_cilium | default(true) | bool
+      tags: [network, cni, cilium, ebpf, zero_trust, hubble]
+
     - role: nvidia_container
       when: enable_gpu_passthrough | bool
       tags: [gpu_container]

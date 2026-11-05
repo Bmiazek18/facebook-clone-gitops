@@ -13,9 +13,12 @@ infra/ansible/
 │   ├── proxmox_gpu/       # Konfiguracja udev i passthrough GPU na hoście Proxmox
 │   ├── system_common/     # Pakiety bazowe, sysctl, symlinki dla kontenera LXC
 │   ├── security_hardening/# Limity journald, sysctl hardening, fail2ban SSH
-│   ├── k3s_server/        # Instalacja K3s, drop-in systemd, flannel host-gw
+│   ├── k3s_server/        # Instalacja K3s, drop-in systemd, audit logging
+│   ├── cilium/            # Cilium eBPF CNI, WireGuard encryption, Hubble UI, L7 Zero-Trust
 │   ├── nvidia_container/  # NVIDIA Container Toolkit, CDI specs, containerd runtime
 │   ├── argocd_gitops/     # Namespaces, Argo CD, Cloudflare Tunnel, root app
+│   ├── falco/             # Falco eBPF Runtime Security, kernel-level threat detection
+│   ├── velero/            # Velero K3s Disaster Recovery, automated MinIO S3 snapshots
 │   ├── wazuh_server/      # Wazuh SIEM/XDR Server (Indexer, Manager, Dashboard) zoptymalizowany pod 4GB RAM
 │   └── wazuh_agent/       # Wazuh Agent na węźle K3s (FIM, rootcheck, integracja z SIEM)
 ├── inventory.ini          # Plik inwentarza hostów (generowany z Terraform lub ręczny)
@@ -54,6 +57,15 @@ infra/ansible/
 
    # Tylko wdrożenie Wazuh SIEM i agentów:
    ansible-playbook -i inventory.ini playbook.yml --tags "wazuh"
+
+   # Tylko wdrożenie Cilium eBPF CNI, WireGuard i Hubble UI:
+   ansible-playbook -i inventory.ini playbook.yml --tags "cilium"
+
+   # Tylko wdrożenie Falco eBPF:
+   ansible-playbook -i inventory.ini playbook.yml --tags "falco"
+
+   # Tylko wdrożenie Velero Disaster Recovery:
+   ansible-playbook -i inventory.ini playbook.yml --tags "velero"
 
    ```
 
