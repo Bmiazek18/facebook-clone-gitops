@@ -24,6 +24,17 @@ receivers:
       - /var/log/auth.log
     start_at: end
 
+  # Zbieranie alertów bezpieczeństwa Wazuh SIEM w formacie JSON do Loki
+  filelog/wazuh:
+    include:
+      - /var/ossec/logs/alerts/alerts.json
+    start_at: end
+    attributes:
+      service.name: wazuh-siem
+      service.namespace: security
+      log.type: security_alert
+
+
   # Odbiór telemetrii OTLP z aplikacji uruchomionych na VM
   otlp:
     protocols:
@@ -78,6 +89,6 @@ service:
       processors: [memory_limiter, resourcedetection, resource, batch]
       exporters: [otlp/gateway]
     logs:
-      receivers: [filelog, otlp]
+      receivers: [filelog, filelog/wazuh, otlp]
       processors: [memory_limiter, resourcedetection, resource, batch]
       exporters: [otlp/gateway]

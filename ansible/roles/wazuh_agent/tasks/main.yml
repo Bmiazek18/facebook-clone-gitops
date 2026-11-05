@@ -32,11 +32,13 @@
       environment:
         WAZUH_MANAGER: "{{ wazuh_server_ip }}"
 
-- name: Configure Wazuh Manager IP in /var/ossec/etc/ossec.conf
-  ansible.builtin.replace:
-    path: /var/ossec/etc/ossec.conf
-    regexp: '<address>.*?</address>'
-    replace: '<address>{{ wazuh_server_ip }}</address>'
+- name: Deploy K3s-optimized ossec.conf for Wazuh Agent
+  ansible.builtin.template:
+    src: ossec.conf.j2
+    dest: /var/ossec/etc/ossec.conf
+    owner: root
+    group: ossec
+    mode: '0640'
   notify: Restart wazuh-agent
 
 - name: Ensure Wazuh Agent service is enabled and started

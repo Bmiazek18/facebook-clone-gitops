@@ -3,3 +3,9 @@ wazuh_version: "4.9"
 wazuh_indexer_heap_mb: 1200
 wazuh_admin_password_file: "/root/wazuh-passwords.txt"
 wazuh_installation_dir: "/root"
+wazuh_retention_days: 7
+wazuh_whitelist_subnets:
+  - "127.0.0.1"
+  - "192.168.0.1"
+  - "192.168.0.0/24"
+

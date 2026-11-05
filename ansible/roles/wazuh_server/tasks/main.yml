@@ -72,6 +72,9 @@
     - wazuh-manager
     - wazuh-dashboard
 
+- name: Apply 7-day log retention policy and network whitelists
+  ansible.builtin.import_tasks: retention.yml
+
 - name: Check for generated Wazuh passwords file
   ansible.builtin.stat:
     path: "{{ wazuh_admin_password_file }}"
