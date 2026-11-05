@@ -1,0 +1,13 @@
+[package]
+name = "oom-shield-common"
+version = "0.1.0"
+edition = "2021"
+authors = ["Bartosz Miazek <Bmiazek18@gmail.com>"]
+description = "Shared C-ABI types, constants and telemetry events for eBPF OOM-Shield"
+
+[dependencies]
+serde = { version = "1.0", default-features = false, features = ["derive", "alloc"], optional = true }
+
+[features]
+default = []
+user = ["serde"]

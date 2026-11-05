@@ -1,0 +1,12 @@
+[package]
+name = "oom-shield-ebpf"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+aya-ebpf = "0.2.1"
+oom-shield-common = { path = "../oom-shield-common" }
+
+[[bin]]
+name = "oom-shield-ebpf"
+path = "src/main.rs"

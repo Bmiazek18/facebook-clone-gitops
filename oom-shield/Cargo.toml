@@ -1,0 +1,9 @@
+[workspace]
+members = [
+    "oom-shield-common",
+    "oom-shield",
+    "xtask",
+]
+default-members = ["oom-shield-common", "oom-shield", "xtask"]
+exclude = ["oom-shield-ebpf"]
+resolver = "2"

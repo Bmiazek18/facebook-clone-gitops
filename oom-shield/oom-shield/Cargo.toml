@@ -1,0 +1,20 @@
+[package]
+name = "oom-shield"
+version = "0.1.0"
+edition = "2021"
+authors = ["Bartosz Miazek <Bmiazek18@gmail.com>"]
+description = "User-space daemon, simulation engine & telemetry exporter for eBPF OOM-Shield"
+
+[dependencies]
+oom-shield-common = { path = "../oom-shield-common", features = ["user"] }
+tokio = { version = "1", features = ["full", "signal", "time"] }
+clap = { version = "4.4", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = "0.4"
+reqwest = { version = "0.12", features = ["json"] }
+anyhow = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+aya = "0.14.0"
+aya-log = "0.2.1"
