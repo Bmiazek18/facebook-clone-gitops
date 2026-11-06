@@ -23,12 +23,19 @@ spec:
       serviceAccountName: notificationservice-sa
       securityContext:
         runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs
           image: postgres:17-alpine
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
           command:
             - /bin/sh
             - -c
