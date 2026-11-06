@@ -18,9 +18,17 @@ spec:
         app: minio-provisioner
     spec:
       restartPolicy: OnFailure
+      volumes:
+        - name: mc-bin
+          hostPath:
+            path: /usr/local/bin/mc
+            type: File
       containers:
         - name: provisioner
-          image: minio/mc:RELEASE.2024-01-28T16-07-36Z
+          image: alpine:latest
+          volumeMounts:
+            - name: mc-bin
+              mountPath: /usr/local/bin/mc
           env:
             - name: MINIO_ROOT_USER
               value: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
