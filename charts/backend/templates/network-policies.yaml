@@ -64,11 +64,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  podSelector:
-    matchExpressions:
-      - key: app
-        operator: In
-        values: ["k3s-pod-healer", "postgres-role-provisioner", "vault-init", "minio-provisioner"]
+  podSelector: {}
   policyTypes:
     - Egress
   egress:
@@ -81,7 +77,7 @@ spec:
         - protocol: TCP
           port: 6443
 ---
-# 2D. Allow Public Internet Egress (Strictly restricted to External AI, Gateway & Collector)
+# 2D. Allow Public Internet Egress (Strictly restricted to External AI, Gateway, Grafana, vLLM & Collector)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -94,7 +90,7 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: ["meta-ai-service", "api-gateway", "cloudflare-tunnel", "otel-collector"]
+        values: ["meta-ai-service", "api-gateway", "cloudflare-tunnel", "otel-collector", "grafana", "vllm", "inference-service"]
   policyTypes:
     - Egress
   egress:
@@ -204,10 +200,29 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "notificationservice", "marketplace-service", "groups-service", "keycloak", "postgres-role-provisioner"]
+                values: ["userservice", "feedservice", "chat-service", "notificationservice", "marketplace-service", "groups-service", "keycloak", "postgres-role-provisioner", "debezium-connect"]
       ports:
         - protocol: TCP
           port: 5432
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 5432
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: cnpg.io/cluster
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
 ---
 # 6B. Database Firewall: Standalone PostgreSQL for Keycloak
 apiVersion: networking.k8s.io/v1
@@ -242,8 +257,10 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   podSelector:
-    matchLabels:
-      strimzi.io/cluster: kafka
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["kafka"]
   policyTypes:
     - Ingress
   ingress:
@@ -253,11 +270,16 @@ spec:
               - key: app
                 operator: In
                 values: ["userservice", "feedservice", "chat-service", "analytics-service", "marketplace-service", "groups-service", "notificationservice", "debezium-connect"]
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kafka
       ports:
         - protocol: TCP
           port: 9092
         - protocol: TCP
           port: 9093
+        - protocol: TCP
+          port: 9091
 ---
 # 8. Redis Firewall: ONLY Authorized Caching Services
 apiVersion: networking.k8s.io/v1
@@ -416,4 +438,40 @@ spec:
               - key: app
                 operator: In
                 values: ["otel-collector", "prometheus"]
+---
+# 14. Vault Ingress Firewall (allow default namespace External-Secrets & internal clients)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-vault-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: vault
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8200
+---
+# 15. ScyllaDB Ingress Firewall
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-scylla-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: scylla
+  policyTypes:
+    - Ingress
+  ingress:
+    - {}
 {{- end }}
