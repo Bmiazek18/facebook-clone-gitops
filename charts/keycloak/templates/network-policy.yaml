@@ -1,0 +1,43 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-ingress
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app: keycloak
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-keycloak-ingress
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app: postgres-keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres-keycloak
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: keycloak
+      ports:
+        - protocol: TCP
+          port: 5432
