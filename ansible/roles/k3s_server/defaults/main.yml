@@ -6,6 +6,8 @@ k3s_disable_network_policy: true
 k3s_disable_components:
   - traefik
   - servicelb
+  - local-storage
+  - metrics-server
 k3s_enable_ebpf_mesh: true
 k3s_enable_audit_log: true
 k3s_audit_log_path: "/var/lib/rancher/k3s/server/logs/audit.log"

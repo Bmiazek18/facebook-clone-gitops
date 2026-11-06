@@ -18,3 +18,9 @@ cilium_cluster_name: "homelab-k3s"
 cilium_cluster_id: 1
 cilium_operator_replicas: 1
 cilium_manifests_dir: "/etc/cilium/manifests"
+
+# eBPF Kernel Memory Optimization (Saves ~600MB RAM per node by right-sizing BPF maps)
+cilium_bpf_ct_map_max: 131072
+cilium_bpf_nat_map_max: 65536
+cilium_bpf_lb_map_max: 32768
+cilium_hubble_event_buffer_capacity: 2048

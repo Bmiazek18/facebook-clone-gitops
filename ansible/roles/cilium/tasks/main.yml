@@ -57,7 +57,11 @@
       --set hubble.enabled={{ cilium_enable_hubble | bool | lower }}
       --set hubble.relay.enabled=true
       --set hubble.ui.enabled={{ cilium_enable_hubble_ui | bool | lower }}
+      --set hubble.eventBufferCapacity={{ cilium_hubble_event_buffer_capacity }}
       --set hubble.metrics.enabled="{dns,drop,tcp,flow,port-distribution,icmp,httpV2:exemplars=true;labelsContext=source_ip\,source_namespace\,source_workload\,destination_ip\,destination_namespace\,destination_workload\,traffic_direction}"
+      --set bpf.ctMapMax={{ cilium_bpf_ct_map_max }}
+      --set bpf.natMapMax={{ cilium_bpf_nat_map_max }}
+      --set bpf.lbMapMax={{ cilium_bpf_lb_map_max }}
       --set operator.replicas={{ cilium_operator_replicas }}
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml

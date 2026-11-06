@@ -34,4 +34,25 @@
 - name: Setup eBPF and BPF LSM Host Prerequisites
   ansible.builtin.import_tasks: ebpf_prerequisites.yml
 
+- name: Enable Linux Kernel Samepage Merging (KSM) for inter-container RAM deduplication
+  ansible.builtin.shell: |
+    if [ -f /sys/kernel/mm/ksm/run ]; then
+      echo 1 > /sys/kernel/mm/ksm/run
+      echo 1000 > /sys/kernel/mm/ksm/sleep_millisecs 2>/dev/null || true
+      echo 100 > /sys/kernel/mm/ksm/pages_to_scan 2>/dev/null || true
+    fi
+  changed_when: false
+  ignore_errors: yes
+
+- name: Configure Linux host memory sysctls (swappiness and vfs_cache_pressure)
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    - { name: 'vm.swappiness', value: '10' }
+    - { name: 'vm.vfs_cache_pressure', value: '50' }
+  ignore_errors: yes
+
 

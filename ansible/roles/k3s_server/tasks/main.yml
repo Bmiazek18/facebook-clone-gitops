@@ -24,6 +24,8 @@
       disable:
         - traefik
         - servicelb
+        - local-storage
+        - metrics-server
       write-kubeconfig-mode: "0644"
       flannel-backend: "{{ 'none' if (k3s_enable_cilium | default(true) | bool) else k3s_flannel_backend }}"
       disable-network-policy: {{ 'true' if (k3s_enable_cilium | default(true) | bool) else 'false' }}
@@ -129,3 +131,10 @@
   ansible.builtin.systemd:
     name: k3s-pod-healer
     enabled: yes
+
+- name: Deploy Kubernetes Memory Guardrails & Overcommit LimitRange
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/k3s kubectl apply -f - <<'EOF'\n{{ lookup('template', 'resource-guardrails.yaml.j2') }}\nEOF"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
