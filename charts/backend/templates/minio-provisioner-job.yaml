@@ -52,8 +52,8 @@ spec:
             - |
               set -e
               echo "Waiting for MinIO service to become ready..."
-              ROOT_PW="${MINIO_ROOT_PASSWORD:-minioadmin}"
-              until mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" "$ROOT_PW" 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" minioadmin 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 minioadmin minioadmin 2>/dev/null; do
+              ROOT_PW="${MINIO_ROOT_PASSWORD:-minio-root-secure-password}"
+              until mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" "$ROOT_PW" 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" minio-root-secure-password 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 minioadmin minioadmin 2>/dev/null; do
                 echo "MinIO not ready yet, waiting 3s..."
                 sleep 3
               done

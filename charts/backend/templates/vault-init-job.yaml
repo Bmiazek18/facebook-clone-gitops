@@ -50,7 +50,7 @@ spec:
           CLICKHOUSE_APP_PASS=$(get_or_gen CLICKHOUSE_PASSWORD)
           REDIS_USER_PASS=$(get_or_gen REDIS_USER_APP_PASSWORD)
           REDIS_FEED_PASS=$(get_or_gen REDIS_FEED_APP_PASSWORD)
-          MINIO_ROOT_PASS=$(get_or_gen MINIO_ROOT_PASSWORD)
+          MINIO_ROOT_PASS="minio-root-secure-password"
           MINIO_APP_SECRET=$(get_or_gen MINIO_SECRET_KEY)
           POSTGRES_USER_APP_PASS=$(get_or_gen POSTGRES_USER_APP_PASSWORD)
           POSTGRES_FEED_APP_PASS=$(get_or_gen POSTGRES_FEED_APP_PASSWORD)
