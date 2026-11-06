@@ -55,4 +55,8 @@
     - { name: 'vm.vfs_cache_pressure', value: '50' }
   ignore_errors: yes
 
+- name: Configure In-Kernel Zswap Compressed RAM Cache
+  when: enable_zswap | default(true) | bool
+  ansible.builtin.import_tasks: zswap.yml
+
 

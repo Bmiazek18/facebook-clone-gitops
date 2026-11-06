@@ -1,0 +1,91 @@
+---
+# ==============================================================================
+# Zswap - In-Kernel Compressed RAM Cache Setup (50-70% Effective RAM Expansion)
+# ==============================================================================
+
+- name: Check if kernel supports Zswap
+  ansible.builtin.stat:
+    path: /sys/module/zswap
+  register: zswap_sys_module
+
+- name: Load Zswap compression kernel modules (zstd, zsmalloc, lz4)
+  when: zswap_sys_module.stat.exists
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - zstd
+    - zsmalloc
+    - lz4
+  ignore_errors: yes
+
+- name: Check if active swap exists on host
+  ansible.builtin.command: swapon --show --noheadings
+  register: active_swap_check
+  changed_when: false
+  failed_when: false
+
+- name: Ensure backing swapfile exists for Zswap write-back cache
+  when:
+    - zswap_sys_module.stat.exists
+    - (active_swap_check.stdout | default('')) == ''
+    - (zswap_create_swapfile | default(true) | bool)
+  block:
+    - name: Check if /swapfile already exists on disk
+      ansible.builtin.stat:
+        path: /swapfile
+      register: swapfile_stat
+
+    - name: Allocate /swapfile ({{ zswap_swapfile_size_gb | default(4) }}GB)
+      when: not swapfile_stat.stat.exists
+      ansible.builtin.shell: |
+        fallocate -l {{ zswap_swapfile_size_gb | default(4) }}G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count={{ (zswap_swapfile_size_gb | default(4) | int) * 1024 }}
+        chmod 600 /swapfile
+        mkswap /swapfile
+      changed_when: true
+
+    - name: Ensure /swapfile is recorded in /etc/fstab
+      ansible.posix.mount:
+        name: none
+        src: /swapfile
+        fstype: swap
+        opts: sw
+        state: present
+
+    - name: Activate /swapfile
+      ansible.builtin.command: swapon /swapfile
+      changed_when: true
+      ignore_errors: yes
+
+- name: Create systemd service for Zswap parameter tuning (/etc/systemd/system/zswap-config.service)
+  when: zswap_sys_module.stat.exists
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/zswap-config.service
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=Configure In-Kernel Zswap Compressed RAM Cache
+      After=local-fs.target
+      ConditionPathExists=/sys/module/zswap/parameters/enabled
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c '\
+        echo 1 > /sys/module/zswap/parameters/enabled && \
+        (echo {{ zswap_compressor | default("zstd") }} > /sys/module/zswap/parameters/compressor 2>/dev/null || echo lz4 > /sys/module/zswap/parameters/compressor 2>/dev/null || true) && \
+        (echo {{ zswap_zpool | default("zsmalloc") }} > /sys/module/zswap/parameters/zpool 2>/dev/null || echo zbud > /sys/module/zswap/parameters/zpool 2>/dev/null || true) && \
+        echo {{ zswap_max_pool_percent | default(25) }} > /sys/module/zswap/parameters/max_pool_percent'
+
+      [Install]
+      WantedBy=multi-user.target
+  notify:
+    - Reload systemd
+
+- name: Enable and execute zswap-config systemd service
+  when: zswap_sys_module.stat.exists
+  ansible.builtin.systemd:
+    name: zswap-config
+    enabled: yes
+    state: started
+  ignore_errors: yes

@@ -40,6 +40,7 @@
         - "pod-eviction-timeout=1m"
       kubelet-arg:
         - "protect-kernel-defaults=false"
+        - "fail-swap-on=false"
         - "node-status-update-frequency=10s"
         - "image-gc-high-threshold=80"
         - "image-gc-low-threshold=60"
