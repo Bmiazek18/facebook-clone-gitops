@@ -42,7 +42,6 @@ spec:
       track_io_timing: "on"
       statement_timeout: "30000"
       idle_in_transaction_session_timeout: "60000"
-      shared_preload_libraries: "pg_stat_statements"
       "pg_stat_statements.max": "10000"
       "pg_stat_statements.track": "all"
   
@@ -189,7 +188,6 @@ spec:
       track_io_timing: "on"
       statement_timeout: "30000"
       idle_in_transaction_session_timeout: "60000"
-      shared_preload_libraries: "pg_stat_statements"
       "pg_stat_statements.max": "10000"
       "pg_stat_statements.track": "all"
   
@@ -358,7 +356,6 @@ spec:
       track_io_timing: "on"
       statement_timeout: "30000"
       idle_in_transaction_session_timeout: "60000"
-      shared_preload_libraries: "pg_stat_statements"
       "pg_stat_statements.max": "10000"
       "pg_stat_statements.track": "all"
   
