@@ -119,4 +119,4 @@ metadata:
   namespace: apps
 type: Opaque
 stringData:
-  auth: "neo4j/change-me-secure-password"
+  auth: "neo4j/LfaLGULwHTuJdEbLjOJQgMISfxYF93Nh"
