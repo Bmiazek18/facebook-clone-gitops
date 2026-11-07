@@ -7,6 +7,7 @@ metadata:
   namespace: {{ .Release.Namespace | default "apps" }}
   labels:
     app: keycloak
+    tier: gateway
 spec:
   replicas: 1
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: keycloak
+        tier: gateway
     spec:
       containers:
         - name: keycloak

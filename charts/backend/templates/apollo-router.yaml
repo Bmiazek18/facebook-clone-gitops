@@ -6,6 +6,7 @@ metadata:
   name: apollo-router
   labels:
     app: apollo-router
+    tier: gateway
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: apollo-router
+        tier: gateway
     spec:
       serviceAccountName: apollo-router-sa
 

@@ -41,6 +41,7 @@ metadata:
   namespace: {{ .Release.Namespace | default "apps" }}
   labels:
     app: mqtt-broker
+    tier: gateway
 spec:
   replicas: 1
   selector:
@@ -50,6 +51,7 @@ spec:
     metadata:
       labels:
         app: mqtt-broker
+        tier: gateway
     spec:
       serviceAccountName: mqtt-broker-sa
       containers:

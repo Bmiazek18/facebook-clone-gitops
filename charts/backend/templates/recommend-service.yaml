@@ -6,6 +6,7 @@ metadata:
   name: recommend-service
   labels:
     app: recommend-service
+    tier: edge
 spec:
   replicas: 1
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: recommend-service
+        tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"

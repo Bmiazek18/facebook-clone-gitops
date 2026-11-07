@@ -6,6 +6,7 @@ metadata:
   name: userservice
   labels:
     app: userservice
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: userservice
+        tier: core
 
       annotations:
 

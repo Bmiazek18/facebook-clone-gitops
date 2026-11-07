@@ -5,6 +5,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
   name: vault
   namespace: apps
+  labels:
+    app: vault
+    tier: infra
 spec:
   serviceName: vault
   replicas: 1
@@ -15,6 +18,7 @@ spec:
     metadata:
       labels:
         app: vault
+        tier: infra
     spec:
       serviceAccountName: vault
       containers:

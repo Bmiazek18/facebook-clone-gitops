@@ -6,6 +6,7 @@ metadata:
   name: groups-service
   labels:
     app: groups-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount | default 1 }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: groups-service
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9098"

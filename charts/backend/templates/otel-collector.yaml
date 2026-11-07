@@ -339,6 +339,7 @@ metadata:
 
   labels:
     app: otel-collector
+    tier: observability
 
 spec:
   replicas: 2
@@ -359,6 +360,7 @@ spec:
     metadata:
       labels:
         app: otel-collector
+        tier: observability
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"

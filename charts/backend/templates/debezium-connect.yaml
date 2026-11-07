@@ -7,6 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   labels:
     app: debezium-connect
+    tier: broker
 spec:
   replicas: 1
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: debezium-connect
+        tier: broker
     spec:
       containers:
         - name: debezium-connect

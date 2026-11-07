@@ -7,6 +7,7 @@ metadata:
   namespace: {{ .Release.Namespace | default "apps" }}
   labels:
     app: analytics-service
+    tier: core
 spec:
   replicas: 1
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: analytics-service
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"

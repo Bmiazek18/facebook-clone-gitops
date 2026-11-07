@@ -6,6 +6,7 @@ metadata:
   name: notificationservice
   labels:
     app: notificationservice
+    tier: core
 spec:
   replicas: 1
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: notificationservice
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"

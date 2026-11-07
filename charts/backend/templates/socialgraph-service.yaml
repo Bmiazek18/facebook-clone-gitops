@@ -6,6 +6,7 @@ metadata:
   name: socialgraph-service
   labels:
     app: socialgraph-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: socialgraph-service
+        tier: core
 
       annotations:
 

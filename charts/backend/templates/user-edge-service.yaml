@@ -6,6 +6,7 @@ metadata:
   name: userservice-edge
   labels:
     app: userservice-edge
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: userservice-edge
+        tier: edge
 
       annotations:
 

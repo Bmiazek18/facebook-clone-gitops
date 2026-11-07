@@ -6,6 +6,7 @@ metadata:
   name: linkguard-worker
   labels:
     app: linkguard-worker
+    tier: core
 spec:
   replicas: 1
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: linkguard-worker
+        tier: core
     spec:
       serviceAccountName: linkguard-worker-sa
       containers:

@@ -7,6 +7,7 @@ metadata:
   namespace: apps
   labels:
     app: video-abr-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: video-abr-service
+        tier: core
     spec:
       serviceAccountName: video-abr-service-sa
 

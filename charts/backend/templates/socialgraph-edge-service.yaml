@@ -6,6 +6,7 @@ metadata:
   name: socialgraph-edge
   labels:
     app: socialgraph-edge
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: socialgraph-edge
+        tier: edge
 
       annotations:
 

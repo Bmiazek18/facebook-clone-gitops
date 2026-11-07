@@ -6,6 +6,7 @@ metadata:
   name: feedservice
   labels:
     app: feedservice
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: feedservice
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"

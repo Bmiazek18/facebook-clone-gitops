@@ -6,6 +6,7 @@ metadata:
   name: {{ .Release.Name }}
   labels:
     app: {{ .Release.Name }}
+    tier: gateway
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+        tier: gateway
     spec:
       containers:
         - name: nuxt-app

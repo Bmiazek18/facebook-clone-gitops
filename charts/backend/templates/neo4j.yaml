@@ -5,6 +5,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
   name: neo4j
   namespace: apps
+  labels:
+    app: neo4j
+    tier: database
 spec:
   serviceName: neo4j
   replicas: 1
@@ -15,6 +18,7 @@ spec:
     metadata:
       labels:
         app: neo4j
+        tier: database
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"

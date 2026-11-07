@@ -6,6 +6,7 @@ metadata:
   name: chat-edge-service
   labels:
     app: chat-edge-service
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: chat-edge-service
+        tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"

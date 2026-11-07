@@ -47,6 +47,7 @@ metadata:
   labels:
     app.kubernetes.io/name: k3s-pod-healer
     app.kubernetes.io/part-of: facebook-clone
+    tier: infra
 spec:
   replicas: 1
   selector:
@@ -56,6 +57,7 @@ spec:
     metadata:
       labels:
         app: k3s-pod-healer
+        tier: infra
     spec:
       serviceAccountName: k3s-pod-healer-sa
       containers:

@@ -5,7 +5,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   name: postgres-user
   namespace: apps
+  labels:
+    tier: database
 spec:
+  inheritedMetadata:
+    labels:
+      tier: database
   instances: 1
   enableSuperuserAccess: true
   imageName: "ghcr.io/cloudnative-pg/postgis:17-3.5"
@@ -153,7 +158,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   name: postgres-notifications
   namespace: apps
+  labels:
+    tier: database
 spec:
+  inheritedMetadata:
+    labels:
+      tier: database
   instances: 1
   enableSuperuserAccess: true
   primaryUpdateStrategy: unsupervised
@@ -322,7 +332,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   name: postgres-feed
   namespace: apps
+  labels:
+    tier: database
 spec:
+  inheritedMetadata:
+    labels:
+      tier: database
   instances: 1
   enableSuperuserAccess: true
   primaryUpdateStrategy: unsupervised

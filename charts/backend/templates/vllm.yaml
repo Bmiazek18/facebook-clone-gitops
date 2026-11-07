@@ -7,6 +7,7 @@ metadata:
   name: vllm
   labels:
     app: vllm
+    tier: ai
 spec:
   replicas: 1
   strategy:
@@ -18,6 +19,7 @@ spec:
     metadata:
       labels:
         app: vllm
+        tier: ai
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
