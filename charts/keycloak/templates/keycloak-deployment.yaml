@@ -59,6 +59,8 @@ spec:
             # Konfiguracja logów
             - name: KC_LOG_LEVEL
               value: "INFO,org.keycloak.cookie:ERROR"
+            - name: JAVA_OPTS_KC_HEAP
+              value: "-Xms64m -Xmx256m -XX:+UseG1GC"
 
             # Facebook login secret for device token cookie SPI
             - name: FACEBOOK_LOGIN_SECRET

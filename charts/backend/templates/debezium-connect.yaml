@@ -46,6 +46,8 @@ spec:
               value: "org.apache.kafka.connect.json.JsonConverter"
             - name: ENABLE_DEBEZIUM_SCRIPTING
               value: "true"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           resources:
             requests:
               cpu: 100m

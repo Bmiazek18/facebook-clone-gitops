@@ -33,6 +33,8 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+            - name: MALLOC_ARENA_MAX
+              value: "2"
           readinessProbe:
             httpGet:
               path: /health
