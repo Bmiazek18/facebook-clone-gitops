@@ -22,10 +22,7 @@ homepage:
 include_subgraph_errors:
   all: "${env.APOLLO_INCLUDE_SUBGRAPH_ERRORS:-false}"
 
-limits:
-  max_depth: 10
-  max_height: 200
-  max_aliases: 30
+
 
 health_check:
   listen: 0.0.0.0:8088

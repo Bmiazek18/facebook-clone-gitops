@@ -36,7 +36,7 @@ spec:
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs
-          image: postgres:17-alpine
+          image: frapsoft/openssl:latest
           securityContext:
             runAsUser: 10001
             runAsGroup: 10001
