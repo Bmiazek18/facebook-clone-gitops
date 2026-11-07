@@ -41,6 +41,8 @@ spec:
                 command: ["/bin/sh", "-c", "sleep 5"]
           image: "{{ .Values.images.chatService.repository }}:{{ .Values.images.chatService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["java"]
+          args: ["-jar", "/app/app.jar"]
           ports:
             - name: http
               containerPort: 8087
