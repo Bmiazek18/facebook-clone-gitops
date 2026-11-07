@@ -149,6 +149,10 @@ metadata:
     helm.sh/hook-delete-policy: hook-succeeded
 spec:
   template:
+    metadata:
+      labels:
+        app: debezium-register-connectors
+        tier: broker
     spec:
       restartPolicy: OnFailure
       volumes:
