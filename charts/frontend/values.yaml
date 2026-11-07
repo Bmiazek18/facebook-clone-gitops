@@ -22,7 +22,7 @@ keycloak:
   internalUrl: "http://keycloak-service.apps.svc.cluster.local:8080"
 frontendUrl: "https://lab-bm.com"
 apiUrl: "https://api.lab-bm.com"
-mqttUrl: "ws://localhost:8080/mqtt"
+mqttUrl: "wss://lab-bm.com/mqtt"
 redis:
   host: "redis.apps.svc.cluster.local"
   port: "6379"

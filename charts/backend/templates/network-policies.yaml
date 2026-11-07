@@ -176,7 +176,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "userservice", "feedservice", "chat-service", "socialgraph-service", "linkguard-worker", "meta-ai-service"]
+                values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "userservice", "feedservice", "chat-service", "socialgraph-service", "linkguard-worker", "meta-ai-service", "mqtt-broker", "api-gateway", "facebook-frontend"]
 ---
 # 6. Database Firewall: PostgreSQL (CloudNativePG)
 apiVersion: networking.k8s.io/v1
@@ -474,4 +474,28 @@ spec:
     - Ingress
   ingress:
     - {}
+---
+# 16. Message Broker Firewall: RabbitMQ
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["rabbitmq"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "search-service", "video-abr-service"]
 {{- end }}
