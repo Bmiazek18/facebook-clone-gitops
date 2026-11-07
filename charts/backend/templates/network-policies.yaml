@@ -176,7 +176,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "userservice", "feedservice", "chat-service", "socialgraph-service", "linkguard-worker", "meta-ai-service", "mqtt-broker", "api-gateway", "facebook-frontend"]
+                values: ["userservice-edge", "socialgraph-edge", "feed-edge-service", "chat-edge-service", "marketplace-edge-service", "userservice", "feedservice", "chat-service", "socialgraph-service", "linkguard-worker", "meta-ai-service", "mqtt-broker", "api-gateway", "facebook-frontend", "tusd"]
 ---
 # 6. Database Firewall: PostgreSQL (CloudNativePG)
 apiVersion: networking.k8s.io/v1
