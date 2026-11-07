@@ -47,6 +47,8 @@ spec:
               value: "xforwarded"
             - name: KC_HEALTH_ENABLED
               value: "true"
+            - name: KC_CACHE
+              value: "local"
 
             # Dane konta administratora
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
