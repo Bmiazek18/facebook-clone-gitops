@@ -221,7 +221,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m -Duser.dir=/tmp"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m -Duser.dir=/tmp"
 
           startupProbe:
             grpc:
