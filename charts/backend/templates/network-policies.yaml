@@ -301,7 +301,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service", "facebook-clone-frontend", "facebook-frontend", "frontend"]
+                values: ["userservice", "feedservice", "notificationservice", "chat-service", "marketplace-service", "groups-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service", "userservice-edge", "marketplace-edge-service", "facebook-clone-frontend", "facebook-frontend", "frontend"]
       ports:
         - protocol: TCP
           port: 6379

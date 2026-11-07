@@ -71,6 +71,8 @@ spec:
                 command: ["/bin/sh", "-c", "sleep 5"]
           image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["java"]
+          args: ["-jar", "/app/app.jar"]
           ports:
             - name: http
               containerPort: 8081
@@ -219,7 +221,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m -Duser.dir=/tmp"
 
           startupProbe:
             grpc:
@@ -239,14 +241,18 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- if .Values.postgresMtls.enabled }}
           volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
+          {{- if .Values.postgresMtls.enabled }}
             - name: db-certs
               mountPath: /etc/postgres-certs
               readOnly: true
           {{- end }}
-      {{- if .Values.postgresMtls.enabled }}
       volumes:
+        - name: tmp-dir
+          emptyDir: {}
+      {{- if .Values.postgresMtls.enabled }}
         - name: db-certs-src
           secret:
             secretName: user-service-db-client-cert
