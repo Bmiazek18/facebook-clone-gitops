@@ -31,10 +31,7 @@ spec:
               containerPort: 9096
           env:
             - name: SPRING_DATASOURCE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: backend-runtime-config
-                  key: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db?ssl=true&sslmode=require"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:

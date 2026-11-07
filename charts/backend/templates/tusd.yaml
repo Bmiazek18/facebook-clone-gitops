@@ -63,7 +63,7 @@ spec:
         - -hooks-http-retry
         - "3"
         - -hooks-http-backoff
-        - "2"
+        - "2s"
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
         livenessProbe:

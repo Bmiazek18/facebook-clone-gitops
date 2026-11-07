@@ -413,7 +413,7 @@ scalar join__FieldValue
 enum join__Graph {
   CHAT @join__graph(name: "chat", url: "http://chat-edge-service:8089/graphql")
   FEED @join__graph(name: "feed", url: "http://feed-edge-service:8084/graphql")
-  MARKETPLACE @join__graph(name: "marketplace", url: "http://marketplace-edge:8099/graphql")
+  MARKETPLACE @join__graph(name: "marketplace", url: "http://marketplace-edge-service:8099/graphql")
   SOCIALGRAPH @join__graph(name: "socialgraph", url: "http://socialgraph-edge:8082/graphql")
   USERS @join__graph(name: "users", url: "http://userservice-edge:8081/graphql")
 }

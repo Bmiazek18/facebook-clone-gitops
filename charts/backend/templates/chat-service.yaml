@@ -133,7 +133,10 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m -Duser.dir=/tmp"
+          volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
           startupProbe:
             grpc:
               port: 9095
@@ -152,6 +155,9 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tmp-dir
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

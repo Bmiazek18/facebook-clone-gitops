@@ -11,7 +11,7 @@ images:
     tag: "21a6b9d57c1659e8d71d9ece35b349d570b853e2"
   socialgraphEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-socialgraph-edge-service
-    tag: "21a6b9d57c1659e8d71d9ece35b349d570b853e2"
+    tag: "92ffc3d717936fec59d7f4ba23be1a356bb5a58d"
   videoAbrService:
     repository: ghcr.io/bmiazek18/facebook-clone-video-abr-service
     tag: "4286dc5514f6eb074646124dbe6e5c1861e02617"
