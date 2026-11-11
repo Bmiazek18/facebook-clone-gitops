@@ -4,7 +4,7 @@
 # ==========================================
 container_vm_id: 400
 container_hostname: "k8s-platform-01"
-container_ip: "192.168.0.200"
+container_ip: "192.168.1.200"
 enable_gpu_passthrough: true
 
 # ==========================================
@@ -25,7 +25,7 @@ github_repo_password: ""
 # ==========================================
 enable_wazuh: true
 enable_wazuh_agent: true
-wazuh_server_ip: "192.168.0.210"
+wazuh_server_ip: "192.168.1.210"
 wazuh_version: "4.9"
 wazuh_indexer_heap_mb: 1200
 

@@ -36,7 +36,7 @@ variable "container_hostname" {
 variable "container_ip" {
   type        = string
   description = "Statyczny adres IP dla węzła K3s (z maską CIDR)"
-  default     = "192.168.0.200/24"
+  default     = "192.168.1.200/24"
 }
 
 variable "container_cores" {
@@ -78,7 +78,7 @@ variable "container_network_bridge" {
 variable "gateway_ip" {
   type        = string
   description = "Brama domyślna (IP routera)"
-  default     = "192.168.0.1"
+  default     = "192.168.1.1"
 }
 
 variable "debian_template" {
@@ -164,7 +164,7 @@ variable "wazuh_hostname" {
 variable "wazuh_ip" {
   type        = string
   description = "Statyczny adres IP dla serwera Wazuh (z maską CIDR)"
-  default     = "192.168.0.210/24"
+  default     = "192.168.1.210/24"
 }
 
 variable "wazuh_cores" {

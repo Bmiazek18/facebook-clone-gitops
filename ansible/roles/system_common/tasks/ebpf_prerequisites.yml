@@ -8,6 +8,7 @@
     path: /sys/fs/bpf
     state: directory
     mode: '0755'
+  ignore_errors: yes
 
 - name: Mount BPF virtual filesystem (/sys/fs/bpf)
   ansible.posix.mount:

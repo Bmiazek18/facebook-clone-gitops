@@ -10,6 +10,10 @@
       when: enable_gpu_passthrough | bool
       tags: [proxmox, gpu_host]
 
+    - role: wazuh_agent
+      when: enable_wazuh_agent | default(true) | bool
+      tags: [security, wazuh, wazuh_agent]
+
 # ==============================================================================
 # PLAY 2: K3S CONTAINER - SYSTEM SETUP, HARDENING, K3S, GPU & GITOPS
 # ==============================================================================

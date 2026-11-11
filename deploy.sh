@@ -21,7 +21,7 @@ terraform init
 terraform apply -auto-approve
 
 # 3. Odczytanie parametrów z Terraform
-CONTAINER_IP=$(terraform output -raw container_ip 2>/dev/null || echo "192.168.0.200")
+CONTAINER_IP=$(terraform output -raw container_ip 2>/dev/null || echo "192.168.1.200")
 WAZUH_IP=$(terraform output -raw wazuh_ip 2>/dev/null || echo "")
 echo "✅ Węzeł K3s utworzony z adresem IP: $CONTAINER_IP"
 if [ -n "$WAZUH_IP" ] && [ "$WAZUH_IP" != "disabled" ]; then

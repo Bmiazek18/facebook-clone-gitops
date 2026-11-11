@@ -19,9 +19,17 @@
   <client_buffer>
     <!-- Agent buffer options -->
     <disabled>no</disabled>
-    <queue_size>5000</queue_size>
+    <queue_size>30000</queue_size>
     <events_per_second>500</events_per_second>
   </client_buffer>
+
+  <!-- Security Configuration Assessment (CIS Benchmarks) -->
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
 
   <!-- File integrity monitoring (FIM) optimized for K3s -->
   <syscheck>
@@ -81,24 +89,27 @@
   <rootcheck>
     <disabled>no</disabled>
     <check_files>yes</check_files>
-    <check_trojans>yes</check_trojans>
+    <check_trojans>no</check_trojans>
     <check_dev>yes</check_dev>
     <check_sys>yes</check_sys>
     <check_pids>yes</check_pids>
     <check_ports>yes</check_ports>
-    <check_interfaces>yes</check_interfaces>
+    <check_if>yes</check_if>
     <frequency>43200</frequency>
+    <rootcheck_files>/var/ossec/etc/shared/rootkit_files.txt</rootcheck_files>
+    <system_audit>/var/ossec/etc/shared/system_audit_rcl.txt</system_audit>
+    <system_audit>/var/ossec/etc/shared/system_audit_ssh.txt</system_audit>
+    <system_audit>/var/ossec/etc/shared/cis_debian_linux_rcl.txt</system_audit>
+
+    <!-- Ignorowanie wirtualnych struktur kontenera LXC w /dev -->
+    <ignore>/dev/.lxc</ignore>
+    <ignore>/dev/.lxc-boot-id</ignore>
   </rootcheck>
 
-  <!-- Log analysis -->
+  <!-- Log analysis: Systemd Journal (Auth, SSH, Sudo, Kernel) -->
   <localfile>
-    <log_format>syslog</log_format>
-    <location>/var/log/syslog</location>
-  </localfile>
-
-  <localfile>
-    <log_format>syslog</log_format>
-    <location>/var/log/auth.log</location>
+    <location>journald</location>
+    <log_format>journald</log_format>
   </localfile>
 
   <localfile>
@@ -112,11 +123,24 @@
     <location>/var/lib/rancher/k3s/server/logs/audit.log</location>
   </localfile>
 
-  <!-- Container Lifecycle & Exec Monitoring (Docker & Containerd) -->
+  <!-- Container Lifecycle & Exec Monitoring (Docker) -->
   <wodle name="docker-listener">
-    <disabled>no</disabled>
+    <disabled>yes</disabled>
     <attempts>5</attempts>
     <run_on_start>yes</run_on_start>
+  </wodle>
+
+  <!-- System inventory and vulnerability assessment -->
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="no">yes</ports>
+    <processes>yes</processes>
   </wodle>
 </ossec_config>
 

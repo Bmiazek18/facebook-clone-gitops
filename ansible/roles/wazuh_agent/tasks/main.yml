@@ -26,7 +26,8 @@
 
     - name: Install Wazuh Agent package
       ansible.builtin.apt:
-        name: wazuh-agent
+        name: "wazuh-agent={{ wazuh_agent_version }}"
+        allow_downgrade: yes
         state: present
         update_cache: yes
       environment:
@@ -37,7 +38,7 @@
     src: ossec.conf.j2
     dest: /var/ossec/etc/ossec.conf
     owner: root
-    group: ossec
+    group: wazuh
     mode: '0640'
   notify: Restart wazuh-agent
 

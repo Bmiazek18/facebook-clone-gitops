@@ -32,6 +32,7 @@
   ansible.builtin.import_tasks: otel_collector.yml
 
 - name: Setup eBPF and BPF LSM Host Prerequisites
+  when: "'k3s_node' in group_names"
   ansible.builtin.import_tasks: ebpf_prerequisites.yml
 
 - name: Enable Linux Kernel Samepage Merging (KSM) for inter-container RAM deduplication

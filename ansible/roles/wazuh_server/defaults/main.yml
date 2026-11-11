@@ -6,6 +6,8 @@ wazuh_installation_dir: "/root"
 wazuh_retention_days: 7
 wazuh_whitelist_subnets:
   - "127.0.0.1"
-  - "192.168.0.1"
-  - "192.168.0.0/24"
+  - "192.168.1.1"
+  - "192.168.1.0/24"
+  - "10.42.0.0/16"
+  - "10.43.0.0/16"
 

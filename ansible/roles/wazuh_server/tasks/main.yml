@@ -16,6 +16,7 @@
       - tar
       - procps
       - libcap2-bin
+      - sudo
     state: present
     update_cache: yes
 
@@ -32,6 +33,12 @@
         url: "https://packages.wazuh.com/{{ wazuh_version }}/wazuh-install.sh"
         dest: "{{ wazuh_installation_dir }}/wazuh-install.sh"
         mode: '0750'
+
+    - name: Patch wazuh-install.sh for Debian 13 compatibility (remove deprecated software-properties-common)
+      ansible.builtin.replace:
+        path: "{{ wazuh_installation_dir }}/wazuh-install.sh"
+        regexp: 'software-properties-common'
+        replace: ''
 
     - name: Run Wazuh unattended installation with hardware check bypass (-i)
       ansible.builtin.command:
