@@ -1,0 +1,374 @@
+openapi: 3.1.0
+info:
+  title: Facebook Clone BFF API
+  version: 1.0.0
+  description: |
+    HTTP contract for the BFF and REST services.
+    GraphQL operations are documented by the GraphQL schema and introspection.
+  externalDocs:
+    description: Error handling contract
+    url: https://github.com/Bmiazek18/Facebook-clone1/blob/main/docs/error-handling.md
+
+servers:
+  - url: https://staging-api.lab-bm.com
+    description: Staging Environment (Pre-production Validation)
+
+tags:
+  - name: BFF proxy
+    description: Authenticated REST requests routed to internal services
+  - name: Authentication
+    description: BFF authentication and session endpoints
+
+paths:
+  /api/{path}:
+    parameters:
+      - $ref: '#/components/parameters/RequestPath'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      tags: [BFF proxy]
+      summary: Proxy a REST GET request
+      security:
+        - bearerAuth: []
+        - bffSession: []
+      responses:
+        '200':
+          description: Upstream service response
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [BFF proxy]
+      summary: Proxy a REST POST request
+      security:
+        - bearerAuth: []
+        - bffSession: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Upstream service response
+        '201':
+          description: Resource created
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [BFF proxy]
+      summary: Proxy a REST PATCH request
+      security:
+        - bearerAuth: []
+        - bffSession: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Upstream service response
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [BFF proxy]
+      summary: Proxy a REST DELETE request
+      security:
+        - bearerAuth: []
+        - bffSession: []
+      responses:
+        '204':
+          description: Resource deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/auth/sessions:
+    get:
+      tags: [Authentication]
+      summary: List active authentication sessions
+      security:
+        - bffSession: []
+      responses:
+        '200':
+          description: Active sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, isCurrent, lastAccess, started]
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    isCurrent: { type: boolean }
+                    location: { type: string, nullable: true }
+                    lat: { type: number, nullable: true }
+                    lng: { type: number, nullable: true }
+                    lastAccess: { type: integer, format: int64 }
+                    started: { type: integer, format: int64 }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /api/auth/callback:
+    get:
+      tags: [Authentication]
+      summary: OAuth callback
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema: { type: string }
+        - name: state
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '302':
+          description: Successful login redirect
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    bffSession:
+      type: apiKey
+      in: cookie
+      name: bff_session
+
+  parameters:
+    RequestPath:
+      name: path
+      in: path
+      required: true
+      description: Service-relative path routed by the BFF
+      schema:
+        type: string
+        minLength: 1
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Client correlation identifier. Generated by the BFF when absent.
+      schema:
+        type: string
+        maxLength: 128
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, instance, code, requestId]
+      properties:
+        type:
+          type: string
+          description: Problem type URI. about:blank means no type-specific document is published.
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: The request contains invalid data.
+        instance:
+          type: string
+          example: /api/users
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - BAD_GATEWAY
+            - GATEWAY_TIMEOUT
+            - SERVICE_UNAVAILABLE
+            - INTERNAL_ERROR
+        requestId:
+          type: string
+          example: 01JQ2Y3M7V9Y7VY9J6X4F8Q2K1
+        traceId:
+          type: string
+          nullable: true
+          description: Distributed tracing identifier when available.
+        errors:
+          type: array
+          description: Optional field-level validation issues.
+          items:
+            $ref: '#/components/schemas/ValidationIssue'
+        error:
+          type: string
+          deprecated: true
+          description: Legacy alias for title.
+        message:
+          type: string
+          deprecated: true
+          description: Legacy alias for detail.
+    ValidationIssue:
+      type: object
+      required: [field, message, code]
+      properties:
+        field:
+          type: string
+          description: JSON or form field that failed validation.
+        message:
+          type: string
+          description: Safe, user-facing validation message.
+        code:
+          type: string
+          description: Stable field-level validation code.
+
+  responses:
+    ValidationError:
+      description: The request is invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: The request contains invalid data.
+            instance: /api/users
+            code: VALIDATION_ERROR
+            requestId: 01JQ2Y3M7V9Y7VY9J6X4F8Q2K1
+    Unauthorized:
+      description: Authentication is missing or invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: The authenticated caller is not allowed to perform this operation
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: The requested resource does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ServiceUnavailable:
+      description: The service is temporarily unavailable
+      headers:
+        Retry-After:
+          description: Minimum delay in seconds before retrying, when known.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    BadGateway:
+      description: An upstream service could not be reached
+      headers:
+        Retry-After:
+          description: Minimum delay in seconds before retrying, when known.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    GatewayTimeout:
+      description: An upstream service timed out
+      headers:
+        Retry-After:
+          description: Minimum delay in seconds before retrying, when known.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: The request conflicts with the current resource state
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    InternalError:
+      description: An unexpected server error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
