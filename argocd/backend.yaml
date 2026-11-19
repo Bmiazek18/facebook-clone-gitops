@@ -5,6 +5,13 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "2"
+    argocd-image-updater.argoproj.io/image-list: userservice=ghcr.io/bmiazek18/facebook-clone-user-service,chatservice=ghcr.io/bmiazek18/facebook-clone-chat-service,feedservice=ghcr.io/bmiazek18/facebook-clone-feed-service,searchservice=ghcr.io/bmiazek18/facebook-clone-search-service
+    argocd-image-updater.argoproj.io/userservice.update-strategy: latest
+    argocd-image-updater.argoproj.io/chatservice.update-strategy: latest
+    argocd-image-updater.argoproj.io/feedservice.update-strategy: latest
+    argocd-image-updater.argoproj.io/searchservice.update-strategy: latest
+    argocd-image-updater.argoproj.io/write-back-method: git:charts/backend/values.yaml
+    argocd-image-updater.argoproj.io/git-branch: main
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:

@@ -111,4 +111,18 @@ spec:
             spring.datasource.username="postgres" \
             spring.datasource.password="$POSTGRES_USER_APP_PASS"
 
-          echo "Vault secrets initialized with high-entropy cryptographic passwords!"
+          echo "Configuring Vault Kubernetes Authentication..."
+          vault auth enable -address=http://vault:8200 kubernetes 2>/dev/null || true
+          vault write -address=http://vault:8200 auth/kubernetes/config \
+            kubernetes_host="https://kubernetes.default.svc"
+
+          echo "Configuring Vault policy and role for External Secrets Operator..."
+          printf '%s\n' 'path "secret/data/*" { capabilities = ["read"] }' 'path "secret/metadata/*" { capabilities = ["read", "list"] }' | vault policy write -address=http://vault:8200 backend-reader -
+
+          vault write -address=http://vault:8200 auth/kubernetes/role/backend-services-role \
+            bound_service_account_names="vault-auth-sa,backend-runtime-secrets-sa,default" \
+            bound_service_account_namespaces="apps" \
+            policies="backend-reader" \
+            ttl="1h"
+
+          echo "Vault secrets and Kubernetes Auth initialized successfully!"

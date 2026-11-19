@@ -1,0 +1,12 @@
+# Environment Overlay: Staging (staging)
+# Close approximation to production environment for pre-release validation
+config:
+  SENTRY_ENVIRONMENT: staging
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 768Mi

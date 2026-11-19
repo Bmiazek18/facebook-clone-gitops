@@ -1,0 +1,12 @@
+# Environment Overlay: Development (dev)
+# Optimized for minimal resource consumption and local debuggability
+config:
+  SENTRY_ENVIRONMENT: development
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 384Mi

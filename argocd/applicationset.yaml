@@ -1,0 +1,47 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: facebook-backend-envs
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: apps-dev
+            targetRevision: main
+          - env: staging
+            namespace: apps-staging
+            targetRevision: main
+          - env: production
+            namespace: apps
+            targetRevision: main
+  template:
+    metadata:
+      name: 'facebook-backend-{{env}}'
+      namespace: argocd
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: apps
+      source:
+        repoURL: https://github.com/Bmiazek18/facebook-clone-gitops.git
+        targetRevision: '{{targetRevision}}'
+        path: charts/backend
+        helm:
+          valueFiles:
+            - values.yaml
+            - environments/{{env}}/values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - SkipDryRunOnMissingResource=true
+          - ServerSideApply=true

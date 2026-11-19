@@ -1,0 +1,100 @@
+name: GitOps CI - Lint & Schema Validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'charts/**'
+      - 'argocd/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'charts/**'
+      - 'argocd/**'
+      - '.github/workflows/**'
+
+jobs:
+  helm-lint:
+    name: Helm Lint Charts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Lint Backend Chart
+        run: helm lint charts/backend
+
+      - name: Lint Frontend Chart
+        run: helm lint charts/frontend
+
+      - name: Lint Observability Chart
+        run: helm lint charts/observability
+
+      - name: Lint Keycloak Chart
+        run: helm lint charts/keycloak
+
+  template-and-kubeconform:
+    name: Template Rendering & Kubeconform
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Install Kubeconform
+        run: |
+          KUBECONFORM_VERSION="v0.6.7"
+          curl -sL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz
+          sudo mv kubeconform /usr/local/bin/
+          kubeconform -v
+
+      - name: Validate Backend Default Manifests
+        run: |
+          helm template test-backend charts/backend \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
+
+      - name: Validate Backend Environment Overlays (Dev / Staging / Prod)
+        run: |
+          for env in dev staging production; do
+            echo "===> Testing Backend Overlay: $env <==="
+            helm template test-backend charts/backend -f charts/backend/values.yaml -f charts/backend/environments/$env/values.yaml \
+              | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
+          done
+
+      - name: Validate Frontend Manifests
+        run: |
+          helm template test-frontend charts/frontend \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
+
+      - name: Validate Keycloak Manifests
+        run: |
+          helm template test-keycloak charts/keycloak \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
+
+  security-scan:
+    name: GitOps Security & Misconfiguration Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Config Vulnerability & Misconfiguration Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+          format: 'table'

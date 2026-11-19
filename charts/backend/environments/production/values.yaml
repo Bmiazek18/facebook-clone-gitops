@@ -1,0 +1,12 @@
+# Environment Overlay: Production (production)
+# Hardened production profile with full observability and resource guarantees
+config:
+  SENTRY_ENVIRONMENT: production
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1024Mi
