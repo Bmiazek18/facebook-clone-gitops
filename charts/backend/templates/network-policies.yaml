@@ -474,4 +474,29 @@ spec:
     - Ingress
   ingress:
     - {}
+---
+# 16. ClamAV Antivirus Ingress Firewall
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clamav-access
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  podSelector:
+    matchLabels:
+      app: clamav
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["userservice", "feedservice", "chat-service", "video-abr-service", "linkguard-worker"]
+      ports:
+        - protocol: TCP
+          port: 3310
 {{- end }}

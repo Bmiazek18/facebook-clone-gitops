@@ -66,6 +66,9 @@ images:
   vllm:
     repository: vllm/vllm-openai
     tag: "latest"
+  clamav:
+    repository: clamav/clamav
+    tag: "latest"
 imagePullPolicy: IfNotPresent
 postgresMtls:
   enabled: true
@@ -103,6 +106,8 @@ config:
   LANGFUSE_HOST: "https://cloud.langfuse.com"
   CHROMA_HOST: "chroma.apps.svc.cluster.local"
   CHROMA_PORT: "8000"
+  CLAMAV_HOST: "clamav"
+  CLAMAV_PORT: "3310"
   SENTRY_ENVIRONMENT: production
 secrets:
   # All passwords are cryptographically generated and securely managed in HashiCorp Vault.

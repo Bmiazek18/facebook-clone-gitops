@@ -30,8 +30,6 @@ spec:
     - server: "https://kubernetes.default.svc"
       namespace: "minio-operator"
     - server: "https://kubernetes.default.svc"
-      namespace: "rabbitmq-system"
-    - server: "https://kubernetes.default.svc"
       namespace: "redis-operator"
     - server: "https://kubernetes.default.svc"
       namespace: "kube-system"

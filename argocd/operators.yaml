@@ -161,42 +161,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: operator-rabbitmq
-  namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
-spec:
-  project: platform
-  source:
-    repoURL: https://charts.bitnami.com/bitnami
-    chart: rabbitmq-cluster-operator
-    targetRevision: 4.3.26
-    helm:
-      valuesObject:
-        clusterOperator:
-          image:
-            registry: docker.io
-            repository: rabbitmqoperator/cluster-operator
-            tag: "2.8.0"
-            digest: ""
-        msgTopologyOperator:
-          enabled: false
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: rabbitmq-system
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-      - ServerSideApply=true
+
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
