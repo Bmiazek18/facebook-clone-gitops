@@ -41,6 +41,7 @@ data:
   LANGFUSE_HOST: {{ .Values.config.LANGFUSE_HOST | default "https://cloud.langfuse.com" | quote }}
   CHROMA_HOST: {{ .Values.config.CHROMA_HOST | default "chroma.apps.svc.cluster.local" | quote }}
   CHROMA_PORT: {{ .Values.config.CHROMA_PORT | default "8000" | quote }}
+  CLAMAV_ENABLED: {{ .Values.config.CLAMAV_ENABLED | default "true" | quote }}
   CLAMAV_HOST: {{ .Values.config.CLAMAV_HOST | default "clamav" | quote }}
   CLAMAV_PORT: {{ .Values.config.CLAMAV_PORT | default "3310" | quote }}
   # HikariCP Enterprise Resilience Configuration

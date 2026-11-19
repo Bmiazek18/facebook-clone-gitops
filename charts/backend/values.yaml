@@ -106,6 +106,7 @@ config:
   LANGFUSE_HOST: "https://cloud.langfuse.com"
   CHROMA_HOST: "chroma.apps.svc.cluster.local"
   CHROMA_PORT: "8000"
+  CLAMAV_ENABLED: "true"
   CLAMAV_HOST: "clamav"
   CLAMAV_PORT: "3310"
   SENTRY_ENVIRONMENT: production
