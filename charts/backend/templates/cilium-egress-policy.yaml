@@ -1,0 +1,50 @@
+{{- if .Values.ciliumNetworkPolicies.enabled }}
+# ==============================================================================
+# Cilium eBPF L7 Strict FQDN Egress Security Policy
+# Replaces insecure 0.0.0.0/0 IP egress with kernel-level DNS FQDN inspection
+# Blocks any unauthorized outbound reverse shells or C2 connections
+# ==============================================================================
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: strict-fqdn-egress
+  namespace: {{ .Release.Namespace | default "apps" | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  endpointSelector: {}
+  egress:
+    # 1. Allow all internal cluster, entity, and Kubernetes API traffic
+    - toEntities:
+        - cluster
+        - kube-apiserver
+    # 2. Allow CoreDNS / kube-dns lookups and record DNS metadata for FQDN filtering
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # 3. Allow egress strictly to approved external SaaS & telemetry domains
+    - toFQDNs:
+        - matchPattern: "*.sentry.io"
+        - matchName: "cloud.langfuse.com"
+        - matchPattern: "*.clamav.net"
+        - matchName: "database.clamav.net"
+        - matchPattern: "*.github.com"
+        - matchPattern: "*.githubusercontent.com"
+        - matchPattern: "*.huggingface.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+{{- end }}

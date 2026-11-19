@@ -1,0 +1,97 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-provisioner-job
+  namespace: {{ .Release.Namespace | default "apps" | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  labels:
+    app: kafka-provisioner
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: kafka-provisioner
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: kafka-provisioner-sa
+      containers:
+        - name: kafka-topic-creator
+          image: apache/kafka:3.8.0
+          imagePullPolicy: {{ .Values.imagePullPolicy | default "IfNotPresent" }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -eo pipefail
+              BOOTSTRAP="kafka-kafka-bootstrap.apps.svc.cluster.local:9092"
+              PARTITIONS={{ .Values.kafka.partitions | default 3 }}
+              REPLICATION=1
+
+              echo "⏳ [Kafka-Provisioner] Waiting for Kafka broker ($BOOTSTRAP) to be ready..."
+              until /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server "$BOOTSTRAP" >/dev/null 2>&1; do
+                echo "   Waiting for Kafka broker..."
+                sleep 2
+              done
+              echo "✅ [Kafka-Provisioner] Connected to Kafka broker!"
+
+              STANDARD_TOPICS=(
+                "user.events"
+                "user.events.dlq"
+                "feed.events"
+                "feed.events.dlq"
+                "social.events"
+                "socialgraph.events"
+                "chat.events"
+                "chat.events.dlq"
+                "notification.events"
+                "marketplace.events"
+                "analytics.events"
+                "recommend.interactions"
+                "cdc_user.public.outbox_events"
+                "cdc_feed.public.outbox_events"
+              )
+
+              for topic in "${STANDARD_TOPICS[@]}"; do
+                echo "📦 Creating/verifying topic: $topic ($PARTITIONS partitions)..."
+                /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" \
+                  --create --if-not-exists \
+                  --topic "$topic" \
+                  --partitions "$PARTITIONS" \
+                  --replication-factor "$REPLICATION"
+              done
+
+              echo "📦 Creating Debezium internal compact topics..."
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" \
+                --create --if-not-exists \
+                --topic "connect-configs" \
+                --partitions 1 \
+                --replication-factor "$REPLICATION" \
+                --config cleanup.policy=compact
+
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" \
+                --create --if-not-exists \
+                --topic "connect-offsets" \
+                --partitions "$PARTITIONS" \
+                --replication-factor "$REPLICATION" \
+                --config cleanup.policy=compact
+
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" \
+                --create --if-not-exists \
+                --topic "connect-status" \
+                --partitions "$PARTITIONS" \
+                --replication-factor "$REPLICATION" \
+                --config cleanup.policy=compact
+
+              echo "🎉 [Kafka-Provisioner] All Kafka topics created successfully!"
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --list
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

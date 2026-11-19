@@ -269,7 +269,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "analytics-service", "marketplace-service", "groups-service", "notificationservice", "debezium-connect"]
+                values: ["userservice", "feedservice", "chat-service", "analytics-service", "marketplace-service", "groups-service", "notificationservice", "debezium-connect", "kafka-provisioner"]
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kafka

@@ -240,6 +240,8 @@ vllmPersistence:
   storageClass: local-path
 networkPolicies:
   enabled: true
+ciliumNetworkPolicies:
+  enabled: true
 grpcMtls:
   enabled: true
 podDisruptionBudgets:

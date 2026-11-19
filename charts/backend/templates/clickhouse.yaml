@@ -9,9 +9,88 @@ data:
   memory.xml: |
     <clickhouse>
         <max_server_memory_usage>1610612736</max_server_memory_usage>
+        <merge_tree>
+            <ttl_only_drop_parts>1</ttl_only_drop_parts>
+        </merge_tree>
     </clickhouse>
   init.sql: |
     CREATE DATABASE IF NOT EXISTS analytics_db;
+
+    CREATE TABLE IF NOT EXISTS analytics_db.page_daily_metrics (
+        id UUID,
+        page_id UUID,
+        metric_date Date,
+        total_views Int64 DEFAULT 0,
+        follower_views Int64 DEFAULT 0,
+        non_follower_views Int64 DEFAULT 0,
+        text_views Int64 DEFAULT 0,
+        photo_views Int64 DEFAULT 0,
+        video_views Int64 DEFAULT 0,
+        reactions_count Int64 DEFAULT 0,
+        comments_count Int64 DEFAULT 0,
+        shares_count Int64 DEFAULT 0,
+        net_followers Int64 DEFAULT 0,
+        profile_visits Int64 DEFAULT 0,
+        video_completions_count Int64 DEFAULT 0,
+        video_loops_count Int64 DEFAULT 0,
+        audio_unmutes_count Int64 DEFAULT 0,
+        expand_text_count Int64 DEFAULT 0,
+        lightbox_opens_count Int64 DEFAULT 0,
+        link_clicks_count Int64 DEFAULT 0,
+        copy_link_count Int64 DEFAULT 0,
+        saves_count Int64 DEFAULT 0,
+        updated_at DateTime
+    ) ENGINE = MergeTree()
+    PARTITION BY toYYYYMM(metric_date)
+    ORDER BY (page_id, metric_date)
+    TTL metric_date + INTERVAL 180 DAY DELETE;
+
+    CREATE TABLE IF NOT EXISTS analytics_db.user_item_interactions (
+        id UUID,
+        user_id String,
+        target_id String,
+        target_type Nullable(String),
+        category Nullable(String),
+        total_dwell_time_ms Int64 DEFAULT 0,
+        interaction_count Int64 DEFAULT 0,
+        video_completion_percent Float64 DEFAULT 0.0,
+        video_loop_count Int32 DEFAULT 0,
+        has_reaction UInt8 DEFAULT 0,
+        has_comment UInt8 DEFAULT 0,
+        has_share UInt8 DEFAULT 0,
+        is_saved UInt8 DEFAULT 0,
+        is_skipped UInt8 DEFAULT 0,
+        is_hidden UInt8 DEFAULT 0,
+        first_interacted_at DateTime,
+        last_interacted_at DateTime
+    ) ENGINE = MergeTree()
+    PARTITION BY toYYYYMM(first_interacted_at)
+    ORDER BY (user_id, target_id)
+    TTL first_interacted_at + INTERVAL 90 DAY DELETE;
+
+    CREATE TABLE IF NOT EXISTS analytics_db.user_telemetry_stream (
+        event_id UUID,
+        user_id String,
+        session_id String,
+        event_type LowCardinality(String),
+        target_id String,
+        dwell_time_ms UInt32 DEFAULT 0,
+        viewport_scroll_pct UInt8 DEFAULT 0,
+        client_ip String,
+        timestamp DateTime DEFAULT now()
+    ) ENGINE = MergeTree()
+    PARTITION BY toYYYYMM(timestamp)
+    ORDER BY (event_type, timestamp, user_id)
+    TTL timestamp + INTERVAL 30 DAY DELETE;
+
+    CREATE TABLE IF NOT EXISTS analytics_db.detected_bots (
+        user_id String,
+        reason String,
+        event_count Int64,
+        detected_at DateTime
+    ) ENGINE = ReplacingMergeTree()
+    ORDER BY user_id
+    TTL detected_at + INTERVAL 60 DAY DELETE;
 ---
 apiVersion: apps/v1
 kind: StatefulSet
