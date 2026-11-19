@@ -69,6 +69,12 @@ images:
   clamav:
     repository: clamav/clamav
     tag: "1.4.1"
+  qdrant:
+    repository: qdrant/qdrant
+    tag: "v1.7.4"
+  swaggerUi:
+    repository: swaggerapi/swagger-ui
+    tag: "v5.17.14"
 imagePullPolicy: IfNotPresent
 postgresMtls:
   enabled: true

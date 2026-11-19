@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
+    reloader.stakater.com/auto: "true"
   name: notificationservice
   labels:
     app: notificationservice

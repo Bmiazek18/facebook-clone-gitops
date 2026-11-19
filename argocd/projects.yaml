@@ -15,6 +15,7 @@ spec:
     - "https://charts.bitnami.com/bitnami"
     - "https://ot-container-kit.github.io/helm-charts"
     - "https://nvidia.github.io/k8s-device-plugin"
+    - "https://stakater.github.io/stakater-charts"
     - "https://github.com/Bmiazek18/facebook-clone-gitops.git"
   destinations:
     - server: "https://kubernetes.default.svc"

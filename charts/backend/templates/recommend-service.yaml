@@ -28,6 +28,10 @@ spec:
             - name: http
               containerPort: 8096
           env:
+            - name: QDRANT_HOST
+              value: "qdrant.apps.svc.cluster.local"
+            - name: QDRANT_PORT
+              value: "6333"
             - name: CLICKHOUSE_HOST
               value: "clickhouse-analytics.apps.svc.cluster.local"
             - name: CLICKHOUSE_PORT

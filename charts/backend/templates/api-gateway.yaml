@@ -115,6 +115,11 @@ data:
             keepalive 32;
         }
 
+        upstream swagger-ui-upstream {
+            server swagger-ui:80;
+            keepalive 32;
+        }
+
         server {
             listen 8080;
             server_name _;
@@ -139,6 +144,11 @@ data:
             # GraphQL Federation Supergraph
             location /graphql {
                 proxy_pass http://apollo-router-upstream;
+            }
+
+            # Swagger UI OpenAPI Portal
+            location /docs {
+                proxy_pass http://swagger-ui-upstream;
             }
 
             # TUS Resumable Uploads
