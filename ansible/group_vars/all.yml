@@ -53,3 +53,8 @@ cilium_wireguard_encryption: true
 cilium_kube_proxy_replacement: true
 cilium_hubble_ui_nodeport: 31235
 
+# ==========================================
+# eBPF OOM-Shield & TCP Zero-Window Backpressure
+# ==========================================
+enable_oom_shield: true
+

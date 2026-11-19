@@ -1,0 +1,18 @@
+[Unit]
+Description=eBPF OOM-Shield & TCP Zero-Window Backpressure Engine
+Documentation=https://github.com/Bmiazek18/Facebook-clone1/tree/main/infra/oom-shield
+After=network.target k3s.service
+Wants=k3s.service
+
+[Service]
+Type=simple
+User=root
+ExecStart={{ oom_shield_bin_path }} --interface {{ oom_shield_interface }} --cgroup {{ oom_shield_target_cgroup }}
+Restart=always
+RestartSec=5s
+LimitMEMLOCK=infinity
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
