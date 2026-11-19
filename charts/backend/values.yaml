@@ -261,3 +261,5 @@ kafka:
     enabled: true
     size: 10Gi
     storageClass: local-path
+seed:
+  enabled: false

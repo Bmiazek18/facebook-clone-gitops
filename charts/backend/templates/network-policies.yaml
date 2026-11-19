@@ -200,7 +200,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "notificationservice", "marketplace-service", "groups-service", "keycloak", "postgres-role-provisioner", "debezium-connect"]
+                values: ["userservice", "feedservice", "chat-service", "notificationservice", "marketplace-service", "groups-service", "keycloak", "postgres-role-provisioner", "debezium-connect", "seed-data"]
       ports:
         - protocol: TCP
           port: 5432
@@ -301,7 +301,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service", "facebook-clone-frontend", "facebook-frontend", "frontend"]
+                values: ["userservice", "feedservice", "chat-service", "meta-ai-service", "chat-edge-service", "recommend-service", "feed-edge-service", "facebook-clone-frontend", "facebook-frontend", "frontend", "seed-data"]
       ports:
         - protocol: TCP
           port: 6379
@@ -353,7 +353,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "chat-service", "video-abr-service", "tusd", "meta-ai-service", "minio-provisioner"]
+                values: ["userservice", "chat-service", "video-abr-service", "tusd", "meta-ai-service", "minio-provisioner", "seed-data"]
       ports:
         - protocol: TCP
           port: 9000
@@ -520,7 +520,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["recommend-service", "analytics-service", "meta-ai-service", "inference-service"]
+                values: ["recommend-service", "analytics-service", "meta-ai-service", "inference-service", "seed-data"]
       ports:
         - protocol: TCP
           port: 6333

@@ -1,0 +1,113 @@
+{{- if .Values.seed.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-data-job
+  namespace: {{ .Release.Namespace | default "apps" | quote }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "5"
+  labels:
+    app: seed-data
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: seed-data
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: seed-data-sa
+      containers:
+        - name: database-seeder
+          image: python:3.11-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_USER_HOST
+              value: "postgresql-user.apps.svc.cluster.local"
+            - name: POSTGRES_FEED_HOST
+              value: "postgresql-feed.apps.svc.cluster.local"
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_USER_DB
+              value: "users_db"
+            - name: POSTGRES_FEED_DB
+              value: "feed_db"
+            - name: POSTGRES_USER
+              value: "postgres"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: SPRING_DATASOURCE_PASSWORD
+            - name: REDIS_HOST
+              value: "redis.apps.svc.cluster.local"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: QDRANT_HOST
+              value: "qdrant.apps.svc.cluster.local"
+            - name: QDRANT_PORT
+              value: "6333"
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "🌱 [Seed-Job] Installing required client dependencies..."
+              apk add --no-cache postgresql-client curl
+
+              echo "🌱 [Seed-Job] Waiting for PostgreSQL and Qdrant to be fully ready..."
+              until PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" -c '\q' 2>/dev/null; do
+                echo "   Waiting for users_db..."
+                sleep 2
+              done
+
+              until curl -sf "http://$QDRANT_HOST:$QDRANT_PORT/readyz" >/dev/null 2>&1; do
+                echo "   Waiting for Qdrant..."
+                sleep 2
+              done
+
+              echo "🌱 [Seed-Job] Checking idempotency (if data already exists)..."
+              USER_COUNT=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" -t -A -c "SELECT count(*) FROM users;" 2>/dev/null || echo "0")
+              
+              if [ "$USER_COUNT" -gt 0 ]; then
+                echo "✅ [Seed-Job] Database already contains $USER_COUNT users. Skipping seeding."
+                exit 0
+              fi
+
+              echo "🌱 [Seed-Job] Seeding core demo users into users_db..."
+              # BCrypt hash for 'Password123!': $2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C
+              PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" << 'EOF'
+              INSERT INTO users (id, email, password_hash, first_name, last_name, enabled, created_at)
+              VALUES 
+                (1, 'admin@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'Admin', 'Platform', true, NOW()),
+                (2, 'john.doe@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'John', 'Doe', true, NOW()),
+                (3, 'alice.smith@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'Alice', 'Smith', true, NOW())
+              ON CONFLICT (email) DO NOTHING;
+              EOF
+
+              echo "🌱 [Seed-Job] Seeding baseline demo posts into feed_db..."
+              PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_FEED_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_FEED_DB" << 'EOF'
+              INSERT INTO posts (id, user_id, content, visibility, created_at)
+              VALUES
+                (1, 1, 'Welcome to the new Facebook Clone on Kubernetes! 🚀 #k8s #gitops', 'PUBLIC', NOW()),
+                (2, 2, 'Testing high-performance distributed architecture and Qdrant recommendation engine.', 'PUBLIC', NOW()),
+                (3, 3, 'Zero-downtime database migrations with Flyway & CloudNativePG active!', 'PUBLIC', NOW())
+              ON CONFLICT (id) DO NOTHING;
+              EOF
+
+              echo "🌱 [Seed-Job] Creating Qdrant posts collection..."
+              curl -s -X PUT "http://$QDRANT_HOST:$QDRANT_PORT/collections/posts" \
+                -H "Content-Type: application/json" \
+                -d '{"vectors": {"size": 384, "distance": "Cosine"}}' || true
+
+              echo "🌱 [Seed-Job] Multi-database development seeding finished successfully!"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+{{- end }}
