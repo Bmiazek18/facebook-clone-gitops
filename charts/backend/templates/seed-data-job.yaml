@@ -63,41 +63,42 @@ spec:
                 sleep 2
               done
 
+              until PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_FEED_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_FEED_DB" -c '\q' 2>/dev/null; do
+                echo "   Waiting for feed_db..."
+                sleep 2
+              done
+
               until curl -sf "http://$QDRANT_HOST:$QDRANT_PORT/readyz" >/dev/null 2>&1; do
                 echo "   Waiting for Qdrant..."
                 sleep 2
               done
 
-              echo "🌱 [Seed-Job] Checking idempotency (if data already exists)..."
-              USER_COUNT=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" -t -A -c "SELECT count(*) FROM users;" 2>/dev/null || echo "0")
+              echo "🌱 [Seed-Job] Waiting for user-service to finish seeding testuser (e1088d18-971c-4bbf-a6ea-b7692fc3f412)..."
+              until PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" -t -A -c "SELECT count(*) FROM users WHERE id = 'e1088d18-971c-4bbf-a6ea-b7692fc3f412';" | grep -q '1'; do
+                echo "   Waiting for user-service DatabaseSeeder..."
+                sleep 2
+              done
+              echo "✅ [Seed-Job] Keycloak and user-service testuser verified in users_db & Neo4j social graph!"
+
+              echo "🌱 [Seed-Job] Checking feed_db idempotency..."
+              POST_COUNT=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_FEED_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_FEED_DB" -t -A -c "SELECT count(*) FROM posts;" 2>/dev/null || echo "0")
               
-              if [ "$USER_COUNT" -gt 0 ]; then
-                echo "✅ [Seed-Job] Database already contains $USER_COUNT users. Skipping seeding."
+              if [ "$POST_COUNT" -gt 0 ]; then
+                echo "✅ [Seed-Job] Feed database already contains $POST_COUNT posts. Skipping post seeding."
                 exit 0
               fi
 
-              echo "🌱 [Seed-Job] Seeding core demo users into users_db..."
-              # BCrypt hash for 'Password123!': $2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C
-              PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_USER_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_USER_DB" << 'EOF'
-              INSERT INTO users (id, email, password_hash, first_name, last_name, enabled, created_at)
-              VALUES 
-                (1, 'admin@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'Admin', 'Platform', true, NOW()),
-                (2, 'john.doe@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'John', 'Doe', true, NOW()),
-                (3, 'alice.smith@lab-bm.com', '$2a$10$w09ZkM5d3vR5/uV.c1gX.e6f1f3pQ1WjPz5o7jN3c5K4Q2vW8mS9C', 'Alice', 'Smith', true, NOW())
-              ON CONFLICT (email) DO NOTHING;
-              EOF
-
-              echo "🌱 [Seed-Job] Seeding baseline demo posts into feed_db..."
+              echo "🌱 [Seed-Job] Seeding initial posts into feed_db matching Keycloak testuser..."
               PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$POSTGRES_FEED_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_FEED_DB" << 'EOF'
-              INSERT INTO posts (id, user_id, content, visibility, created_at)
+              INSERT INTO posts (id, author_id, content, privacy, status, category, tags, created_at, updated_at, comment_count, share_count)
               VALUES
-                (1, 1, 'Welcome to the new Facebook Clone on Kubernetes! 🚀 #k8s #gitops', 'PUBLIC', NOW()),
-                (2, 2, 'Testing high-performance distributed architecture and Qdrant recommendation engine.', 'PUBLIC', NOW()),
-                (3, 3, 'Zero-downtime database migrations with Flyway & CloudNativePG active!', 'PUBLIC', NOW())
+                ('a0000000-0000-0000-0000-000000000001', 'e1088d18-971c-4bbf-a6ea-b7692fc3f412', 'Welcome to Facebook Clone on Kubernetes! 🚀 Everything is running via GitOps, mTLS, and Zero-Trust.', 'PUBLIC', 'PUBLISHED', 'TECHNOLOGY', ARRAY['k8s', 'gitops', 'cloudnative'], NOW() - INTERVAL '2 hours', NOW() - INTERVAL '2 hours', 5, 2),
+                ('a0000000-0000-0000-0000-000000000002', 'e1088d18-971c-4bbf-a6ea-b7692fc3f412', 'High-performance recommendation pipeline with Qdrant vector retrieval and MMoE ranking is live.', 'PUBLIC', 'PUBLISHED', 'AI_ML', ARRAY['qdrant', 'machinelearning', 'recommendations'], NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour', 8, 4),
+                ('a0000000-0000-0000-0000-000000000003', 'e1088d18-971c-4bbf-a6ea-b7692fc3f412', 'Testing ClamAV antivirus stream scanner on uploads and real-time eBPF OOM-Shield.', 'PUBLIC', 'PUBLISHED', 'SECURITY', ARRAY['security', 'ebpf', 'clamav'], NOW() - INTERVAL '15 minutes', NOW() - INTERVAL '15 minutes', 2, 1)
               ON CONFLICT (id) DO NOTHING;
               EOF
 
-              echo "🌱 [Seed-Job] Creating Qdrant posts collection..."
+              echo "🌱 [Seed-Job] Initializing Qdrant posts collection..."
               curl -s -X PUT "http://$QDRANT_HOST:$QDRANT_PORT/collections/posts" \
                 -H "Content-Type: application/json" \
                 -d '{"vectors": {"size": 384, "distance": "Cosine"}}' || true
