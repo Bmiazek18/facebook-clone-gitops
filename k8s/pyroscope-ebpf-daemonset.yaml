@@ -46,6 +46,10 @@ spec:
               value: "http://pyroscope.monitoring.svc.cluster.local:4040"
             - name: PYROSCOPE_APPLICATION_NAME
               value: "k3s-cluster-workloads"
+            - name: PYROSCOPE_TAG_GIT_COMMIT
+              value: "main"
+            - name: PYROSCOPE_TAG_SERVICE_VERSION
+              value: "v1.0.0"
             - name: PYROSCOPE_NODE_NAME
               valueFrom:
                 fieldRef:
