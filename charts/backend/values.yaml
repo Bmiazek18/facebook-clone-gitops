@@ -269,3 +269,5 @@ kafka:
     storageClass: local-path
 seed:
   enabled: false
+dbMigrationGate:
+  enabled: true

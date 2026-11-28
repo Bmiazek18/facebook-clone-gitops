@@ -1,0 +1,106 @@
+{{- if .Values.dbMigrationGate.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: flyway-migration-gate
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+  labels:
+    app.kubernetes.io/name: flyway-migration-gate
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app: flyway-migration-gate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: userservice-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if .Values.postgresMtls.enabled }}
+      initContainers:
+        - name: init-postgres-certs
+          image: postgres:17-alpine
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              cp /etc/certs-src/ca.crt /etc/postgres-certs/ca.crt
+              cp /etc/certs-src/tls.crt /etc/postgres-certs/tls.crt
+              openssl pkcs8 -topk8 -inform PEM -outform DER -in /etc/certs-src/tls.key -out /etc/postgres-certs/tls.pk8 -nocrypt
+              chmod 600 /etc/postgres-certs/*
+          volumeMounts:
+            - name: db-certs-src
+              mountPath: /etc/certs-src
+              readOnly: true
+            - name: db-certs
+              mountPath: /etc/postgres-certs
+      {{- end }}
+      containers:
+        - name: flyway-migration
+          image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          envFrom:
+            - configMapRef:
+                name: backend-runtime-config
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATASOURCE_URL
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-user-app-secret
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-user-app-secret
+                  key: password
+            - name: JAVA_OPTS
+              value: "-Dspring.main.web-application-type=none -Dspring.flyway.enabled=true"
+          {{- if .Values.postgresMtls.enabled }}
+          volumeMounts:
+            - name: db-certs
+              mountPath: /etc/postgres-certs
+              readOnly: true
+          {{- end }}
+      {{- if .Values.postgresMtls.enabled }}
+      volumes:
+        - name: db-certs-src
+          secret:
+            secretName: userservice-postgres-client-tls
+        - name: db-certs
+          emptyDir: {}
+      {{- end }}
+{{- end }}
