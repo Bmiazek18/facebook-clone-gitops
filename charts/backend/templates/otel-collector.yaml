@@ -187,6 +187,22 @@ data:
         send_batch_size: 1024
 
 
+      # ======================================================
+      # SPANMETRICS (Automatyczne metryki RED wyliczane z Traces)
+      # ======================================================
+      spanmetrics:
+        metrics_exporter: prometheus
+        latency_histogram_buckets: [10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s]
+        dimensions:
+          - name: http.status_code
+          - name: http.method
+          - name: rpc.method
+          - name: rpc.service
+          - name: k8s.deployment.name
+        dimensions_cache_size: 1000
+        aggregation_temporality: "AGGREGATION_TEMPORALITY_CUMULATIVE"
+
+
     exporters:
 
       # ======================================================
@@ -267,6 +283,7 @@ data:
             - memory_limiter
             - k8sattributes
             - resource
+            - spanmetrics
             - batch
 
           exporters:

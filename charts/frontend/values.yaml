@@ -22,6 +22,7 @@ keycloak:
   internalUrl: "http://keycloak-service.apps.svc.cluster.local:8080"
 frontendUrl: "https://lab-bm.com"
 apiUrl: "https://api.lab-bm.com"
+otelEndpoint: "https://api.lab-bm.com/v1/traces"
 mqttUrl: "ws://localhost:8080/mqtt"
 redis:
   host: "redis.apps.svc.cluster.local"

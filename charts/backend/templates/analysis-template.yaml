@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: canary-success-rate-and-latency
+  namespace: {{ .Release.Namespace | default "apps" }}
+spec:
+  metrics:
+    # 1. Sukces żądań HTTP (brak 5xx powyżej 1% w oknie 1-minutowym)
+    - name: success-rate
+      interval: 30s
+      count: 4
+      successCondition: result[0] >= 0.99
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.apps.svc.cluster.local:9090
+          query: |
+            sum(rate(http_server_requests_seconds_count{status!~"5..", namespace="{{ .Release.Namespace | default "apps" }}"}[1m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace | default "apps" }}"}[1m]))
+
+    # 2. Latencja P99 < 350ms
+    - name: p99-latency
+      interval: 30s
+      count: 4
+      successCondition: result[0] <= 0.350
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.apps.svc.cluster.local:9090
+          query: |
+            histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{namespace="{{ .Release.Namespace | default "apps" }}"}[1m])) by (le))
+
+    # 3. Metryki RED z procesora SpanMetrics w OTel Collectorze
+    - name: spanmetrics-error-rate
+      interval: 30s
+      count: 4
+      successCondition: result[0] <= 0.01
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.apps.svc.cluster.local:9090
+          query: |
+            sum(rate(otel_calls_total{http_status_code=~"5.."}[1m]))
+            /
+            (sum(rate(otel_calls_total[1m])) > 0 or vector(1))

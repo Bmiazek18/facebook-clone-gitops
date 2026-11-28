@@ -1,4 +1,6 @@
 replicaCount: 1
+rollout:
+  enabled: false
 images:
   userService:
     repository: ghcr.io/bmiazek18/facebook-clone-user-service

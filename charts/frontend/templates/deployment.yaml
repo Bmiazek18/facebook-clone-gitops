@@ -37,6 +37,8 @@ spec:
               value: {{ .Values.frontendUrl | quote }}
             - name: NUXT_PUBLIC_API_URL
               value: {{ .Values.apiUrl | quote }}
+            - name: NUXT_PUBLIC_OTEL_ENDPOINT
+              value: {{ .Values.otelEndpoint | default "https://api.lab-bm.com/v1/traces" | quote }}
             - name: NUXT_PUBLIC_MQTT_URL
               value: {{ .Values.mqttUrl | quote }}
             - name: REDIS_HOST
