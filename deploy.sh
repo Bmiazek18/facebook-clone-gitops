@@ -20,9 +20,13 @@ cd "$TERRAFORM_DIR"
 terraform init
 terraform apply -auto-approve
 
-# 3. Odczytanie parametrów z Terraform
-CONTAINER_IP=$(terraform output -raw container_ip 2>/dev/null || echo "192.168.1.200")
-WAZUH_IP=$(terraform output -raw wazuh_ip 2>/dev/null || echo "")
+# 3. Odczytanie parametrów z Terraform (ścisła walidacja bez cichych fallbacków)
+CONTAINER_IP=$(terraform output -raw container_ip 2>/dev/null || true)
+if [ -z "$CONTAINER_IP" ]; then
+  echo "❌ Błąd: Brak zdefiniowanego container_ip w wyjściu Terraform. Przerywam deployment (brak cichych fallbacków)."
+  exit 1
+fi
+WAZUH_IP=$(terraform output -raw wazuh_ip 2>/dev/null || true)
 echo "✅ Węzeł K3s utworzony z adresem IP: $CONTAINER_IP"
 if [ -n "$WAZUH_IP" ] && [ "$WAZUH_IP" != "disabled" ]; then
   echo "✅ Węzeł Wazuh SIEM utworzony z adresem IP: $WAZUH_IP"
