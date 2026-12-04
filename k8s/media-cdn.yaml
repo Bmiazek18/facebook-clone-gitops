@@ -1,0 +1,267 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: imgproxy-hmac-secret
+  labels:
+    app.kubernetes.io/name: imgproxy
+    app.kubernetes.io/component: media-cdn
+type: Opaque
+stringData:
+  # Override these 32-byte hex values in production (Vault / ExternalSecrets)
+  IMGPROXY_KEY: "6162636465666768696a6b6c6d6e6f707172737475767778797a303132333435"
+  IMGPROXY_SALT: "73616c7430313233343536373839616263646566303132333435363738396162"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imgproxy
+  labels:
+    app.kubernetes.io/name: imgproxy
+    app.kubernetes.io/component: media-transformer
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: imgproxy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: imgproxy
+        app.kubernetes.io/component: media-transformer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: imgproxy
+          image: darthsim/imgproxy:v3.26.0
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: IMGPROXY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: imgproxy-hmac-secret
+                  key: IMGPROXY_KEY
+            - name: IMGPROXY_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: imgproxy-hmac-secret
+                  key: IMGPROXY_SALT
+            - name: IMGPROXY_ENABLE_WEBP_DETECTION
+              value: "true"
+            - name: IMGPROXY_ENABLE_AVIF_DETECTION
+              value: "true"
+            - name: IMGPROXY_FORMAT_QUALITY
+              value: "webp=82,avif=72,jpeg=85"
+            - name: IMGPROXY_ALLOWED_SOURCES
+              value: "http://minio:9000/"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: imgproxy
+  labels:
+    app.kubernetes.io/name: imgproxy
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: imgproxy
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-cdn-config
+  labels:
+    app.kubernetes.io/name: nginx-cdn
+data:
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    events {
+        worker_connections 2048;
+    }
+    http {
+        proxy_temp_path /tmp/proxy_temp;
+        client_body_temp_path /tmp/client_temp;
+        fastcgi_temp_path /tmp/fastcgi_temp;
+        uwsgi_temp_path /tmp/uwsgi_temp;
+        scgi_temp_path /tmp/scgi_temp;
+
+        proxy_cache_path /var/cache/nginx/imgproxy levels=1:2 keys_zone=imgproxy_cache:32m max_size=2g inactive=30d use_temp_path=off;
+
+        upstream imgproxy_media {
+            server imgproxy:8080 max_fails=3 fail_timeout=10s;
+            keepalive 32;
+        }
+
+        server {
+            listen 8098;
+            server_name cdn.lab-bm.com _;
+
+            location = /health {
+                proxy_pass http://imgproxy_media/health;
+                proxy_cache off;
+            }
+
+            location / {
+                proxy_pass http://imgproxy_media;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $host;
+
+                proxy_cache imgproxy_cache;
+                proxy_cache_key "$request_uri";
+                proxy_cache_lock on;
+                proxy_cache_lock_timeout 5s;
+                proxy_cache_valid 200 365d;
+                proxy_cache_valid 404 1m;
+                proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+                proxy_ignore_headers Set-Cookie Vary;
+                proxy_hide_header Set-Cookie;
+
+                add_header Cache-Control "public, max-age=31536000, immutable" always;
+                add_header X-Cache-Status $upstream_cache_status always;
+            }
+        }
+    }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-cdn
+  labels:
+    app.kubernetes.io/name: nginx-cdn
+    app.kubernetes.io/component: media-cdn-cache
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nginx-cdn
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nginx-cdn
+        app.kubernetes.io/component: media-cdn-cache
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8098
+              name: http
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: cache
+              mountPath: /var/cache/nginx/imgproxy
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8098
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8098
+            initialDelaySeconds: 5
+            periodSeconds: 15
+      volumes:
+        - name: config
+          configMap:
+            name: nginx-cdn-config
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-cdn
+  labels:
+    app.kubernetes.io/name: nginx-cdn
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nginx-cdn
+  ports:
+    - name: http
+      port: 8098
+      targetPort: 8098
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: media-cdn-ingress
+  labels:
+    app.kubernetes.io/name: nginx-cdn
+spec:
+  rules:
+    - host: cdn.lab-bm.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nginx-cdn
+                port:
+                  number: 8098
