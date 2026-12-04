@@ -129,10 +129,10 @@ pve_node ansible_host=${var.proxmox_host_ip != "" ? var.proxmox_host_ip : regex(
 
 [k3s_node]
 k8s_node ansible_host=${split("/", var.container_ip)[0]} ansible_user=root
-%{ if var.enable_wazuh ~}
+%{if var.enable_wazuh~}
 
 [wazuh_server]
 wazuh_node ansible_host=${split("/", var.wazuh_ip)[0]} ansible_user=root
-%{ endif ~}
+%{endif~}
 EOT
 }
