@@ -115,6 +115,17 @@ data:
             keepalive 32;
         }
 
+        {{- if .Values.keyTransparency.enabled }}
+        upstream key-transparency-auditor-upstream {
+            server key-transparency-auditor:8092;
+            keepalive 8;
+        }
+        upstream key-transparency-witness-upstream {
+            server key-transparency-witness:8093;
+            keepalive 8;
+        }
+        {{- end }}
+
         server {
             listen 8080;
             server_name _;
@@ -135,6 +146,20 @@ data:
                 return 200 'OK';
                 add_header Content-Type text/plain;
             }
+
+            {{- if .Values.keyTransparency.enabled }}
+            # Only expose read-only verification endpoints. Signing keys remain server-side.
+            location = /key-transparency/auditor/v1/public-key { return 404; }
+            location = /key-transparency/witness/v1/public-key { return 404; }
+            location /key-transparency/auditor/ {
+                limit_except GET { deny all; }
+                proxy_pass http://key-transparency-auditor-upstream/;
+            }
+            location /key-transparency/witness/ {
+                limit_except GET { deny all; }
+                proxy_pass http://key-transparency-witness-upstream/;
+            }
+            {{- end }}
 
             # GraphQL Federation Supergraph
             location /graphql {

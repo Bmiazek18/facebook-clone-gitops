@@ -29,3 +29,9 @@ redis:
   url: "redis://redis.apps.svc.cluster.local:6379"
 apiGatewayUrl: "http://api-gateway.apps.svc.cluster.local:8080"
 tusdUrl: "http://api-gateway.apps.svc.cluster.local:8080"
+keyTransparency:
+  auditorUrl: "https://api.lab-bm.com/key-transparency/auditor"
+  auditorPublicKey: ""
+  witnessUrl: "https://api.lab-bm.com/key-transparency/witness"
+  witnessPublicKey: ""
+  required: true

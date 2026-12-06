@@ -1,0 +1,220 @@
+{{- if or .Values.keyTransparency.enabled .Values.keyTransparency.directoryOnly }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: key-transparency-directory-data
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.keyTransparency.persistence.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.keyTransparency.persistence.directorySize | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: key-transparency-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: key-transparency-service
+    tier: core
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: key-transparency-service}
+  template:
+    metadata:
+      labels: {app: key-transparency-service, tier: core}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: directory
+          image: "{{ .Values.images.keyTransparencyService.repository }}:{{ .Values.images.keyTransparencyService.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports: [{name: http, containerPort: 8091}]
+          env:
+            - {name: KT_DATA_DIR, value: /data}
+            - name: KT_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef: {name: key-transparency-directory-secrets, key: KT_INTERNAL_TOKEN}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 15}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: key-transparency-directory-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: key-transparency-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector: {app: key-transparency-service}
+  ports: [{name: http, port: 8091, targetPort: http}]
+{{- if .Values.keyTransparency.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: key-transparency-auditor-data
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.keyTransparency.persistence.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.keyTransparency.persistence.auditorSize | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: key-transparency-auditor
+  namespace: {{ .Release.Namespace }}
+  labels: {app: key-transparency-auditor, tier: core}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: key-transparency-auditor}
+  template:
+    metadata:
+      labels: {app: key-transparency-auditor, tier: core}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: auditor
+          image: "{{ .Values.images.keyTransparencyAuditor.repository }}:{{ .Values.images.keyTransparencyAuditor.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports: [{name: http, containerPort: 8092}]
+          env:
+            - {name: KT_DIRECTORY_URL, value: http://key-transparency-service:8091}
+            - {name: KT_AUDITOR_DATA_DIR, value: /data}
+            - {name: KT_AUDITOR_ALLOWED_ORIGIN, value: {{ .Values.keyTransparency.allowedOrigin | quote }}}
+            - {name: KT_TRUSTED_INITIAL_EPOCH, value: {{ required "keyTransparency.trustedInitialEpoch is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialEpoch | quote }}}
+            - {name: KT_TRUSTED_INITIAL_ROOT_HASH, value: {{ required "keyTransparency.trustedInitialRootHash is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialRootHash | quote }}}
+            - {name: KT_TRUSTED_INITIAL_VRF_PUBLIC_KEY, value: {{ required "keyTransparency.trustedInitialVrfPublicKey is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialVrfPublicKey | quote }}}
+            - name: KT_AUDITOR_SIGNING_KEY_HEX
+              valueFrom:
+                secretKeyRef: {name: key-transparency-auditor-secrets, key: KT_AUDITOR_SIGNING_KEY_HEX}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 15}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: key-transparency-auditor-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: key-transparency-auditor
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector: {app: key-transparency-auditor}
+  ports: [{name: http, port: 8092, targetPort: http}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: key-transparency-witness-data
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.keyTransparency.persistence.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.keyTransparency.persistence.witnessSize | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: key-transparency-witness
+  namespace: {{ .Release.Namespace }}
+  labels: {app: key-transparency-witness, tier: core}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: key-transparency-witness}
+  template:
+    metadata:
+      labels: {app: key-transparency-witness, tier: core}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: witness
+          image: "{{ .Values.images.keyTransparencyWitness.repository }}:{{ .Values.images.keyTransparencyWitness.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports: [{name: http, containerPort: 8093}]
+          env:
+            - {name: KT_DIRECTORY_URL, value: http://key-transparency-service:8091}
+            - {name: KT_WITNESS_DATA_DIR, value: /data}
+            - {name: KT_WITNESS_ALLOWED_ORIGIN, value: {{ .Values.keyTransparency.allowedOrigin | quote }}}
+            - {name: KT_TRUSTED_INITIAL_EPOCH, value: {{ required "keyTransparency.trustedInitialEpoch is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialEpoch | quote }}}
+            - {name: KT_TRUSTED_INITIAL_ROOT_HASH, value: {{ required "keyTransparency.trustedInitialRootHash is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialRootHash | quote }}}
+            - {name: KT_TRUSTED_INITIAL_VRF_PUBLIC_KEY, value: {{ required "keyTransparency.trustedInitialVrfPublicKey is required when keyTransparency.enabled" .Values.keyTransparency.trustedInitialVrfPublicKey | quote }}}
+            - name: KT_WITNESS_SIGNING_KEY_HEX
+              valueFrom:
+                secretKeyRef: {name: key-transparency-witness-secrets, key: KT_WITNESS_SIGNING_KEY_HEX}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 15}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: key-transparency-witness-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: key-transparency-witness
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector: {app: key-transparency-witness}
+  ports: [{name: http, port: 8093, targetPort: http}]
+{{- end }}
+{{- end }}

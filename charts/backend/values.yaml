@@ -60,6 +60,15 @@ images:
   metaAiService:
     repository: ghcr.io/bmiazek18/facebook-clone-meta-ai-service
     tag: "7124d26f4ead224cae1e14e3f667b47dabd8cd0a"
+  keyTransparencyService:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-service
+    tag: "disabled-until-published"
+  keyTransparencyAuditor:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-auditor
+    tag: "disabled-until-published"
+  keyTransparencyWitness:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-witness
+    tag: "disabled-until-published"
   chroma:
     repository: chromadb/chroma
     tag: "0.6.3"
@@ -71,6 +80,20 @@ postgresMtls:
   enabled: true
 apiHost: "api.lab-bm.com"
 keycloakJwksUrl: "http://keycloak-service:8080/realms/facebook-clone/protocol/openid-connect/certs"
+keyTransparency:
+  # Enable only after the Vault secrets and pinned genesis checkpoint are configured.
+  enabled: false
+  # Bootstrap the persistent directory alone to obtain and independently pin its genesis head.
+  directoryOnly: false
+  trustedInitialEpoch: ""
+  trustedInitialRootHash: ""
+  trustedInitialVrfPublicKey: ""
+  allowedOrigin: "https://lab-bm.com"
+  persistence:
+    storageClass: local-path
+    directorySize: 5Gi
+    auditorSize: 1Gi
+    witnessSize: 1Gi
 config:
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db
   NOTIFICATION_DATASOURCE_URL: jdbc:postgresql://postgresql-notifications.apps.svc.cluster.local:5432/notifications_db

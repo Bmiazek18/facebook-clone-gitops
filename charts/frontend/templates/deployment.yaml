@@ -42,6 +42,16 @@ spec:
               value: {{ .Values.apiUrl | quote }}
             - name: NUXT_PUBLIC_MQTT_URL
               value: {{ .Values.mqttUrl | quote }}
+            - name: NUXT_PUBLIC_KEY_TRANSPARENCY_AUDITOR_URL
+              value: {{ .Values.keyTransparency.auditorUrl | quote }}
+            - name: NUXT_PUBLIC_KEY_TRANSPARENCY_AUDITOR_PUBLIC_KEY
+              value: {{ .Values.keyTransparency.auditorPublicKey | quote }}
+            - name: NUXT_PUBLIC_KEY_TRANSPARENCY_WITNESS_URL
+              value: {{ .Values.keyTransparency.witnessUrl | quote }}
+            - name: NUXT_PUBLIC_KEY_TRANSPARENCY_WITNESS_PUBLIC_KEY
+              value: {{ .Values.keyTransparency.witnessPublicKey | quote }}
+            - name: NUXT_PUBLIC_KEY_TRANSPARENCY_REQUIRED
+              value: {{ .Values.keyTransparency.required | quote }}
             - name: REDIS_HOST
               value: {{ .Values.redis.host | default "redis.apps.svc.cluster.local" | quote }}
             - name: REDIS_PORT

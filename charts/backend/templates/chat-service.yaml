@@ -116,6 +116,15 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
+            {{- if .Values.keyTransparency.enabled }}
+            - name: KT_DIRECTORY_URL
+              value: "http://key-transparency-service:8091"
+            - name: KT_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: KT_INTERNAL_TOKEN
+            {{- end }}
 
             - name: SENTRY_DSN
               valueFrom:
