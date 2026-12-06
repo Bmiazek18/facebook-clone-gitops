@@ -429,7 +429,7 @@ spec:
                 operator: In
                 values: ["otel-collector", "prometheus"]
 ---
-# 14. Vault Ingress Firewall (allow default namespace External-Secrets & internal clients)
+# 14. Vault: only ESO can read secrets; Raft traffic stays between Vault nodes.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -444,9 +444,20 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - ports:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: external-secrets
+      ports:
         - protocol: TCP
           port: 8200
+    - from:
+        - podSelector:
+            matchLabels:
+              app: vault
+      ports:
+        - protocol: TCP
+          port: 8201
 ---
 # 15. ScyllaDB Ingress Firewall
 apiVersion: networking.k8s.io/v1

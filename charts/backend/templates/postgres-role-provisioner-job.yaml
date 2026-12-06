@@ -86,6 +86,9 @@ spec:
             - -c
             - |
               set -e
+              : "${USER_APP_PASS:?Vault secret POSTGRES_USER_APP_PASSWORD is missing}"
+              : "${FEED_APP_PASS:?Vault secret POSTGRES_FEED_APP_PASSWORD is missing}"
+              : "${NOTIF_APP_PASS:?Vault secret POSTGRES_NOTIFICATION_APP_PASSWORD is missing}"
               echo "Provisioning application database roles (Least Privilege)..."
 
               # 1. users_db -> user_app
@@ -94,9 +97,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'user_app') THEN
-                    CREATE ROLE user_app WITH LOGIN PASSWORD '${USER_APP_PASS:-postgres}';
+                    CREATE ROLE user_app WITH LOGIN PASSWORD '${USER_APP_PASS}';
                   ELSE
-                    ALTER ROLE user_app WITH PASSWORD '${USER_APP_PASS:-postgres}';
+                    ALTER ROLE user_app WITH PASSWORD '${USER_APP_PASS}';
                   END IF;
                 END
                 \$\$;
@@ -123,9 +126,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'feed_app') THEN
-                    CREATE ROLE feed_app WITH LOGIN PASSWORD '${FEED_APP_PASS:-postgres}';
+                    CREATE ROLE feed_app WITH LOGIN PASSWORD '${FEED_APP_PASS}';
                   ELSE
-                    ALTER ROLE feed_app WITH PASSWORD '${FEED_APP_PASS:-postgres}';
+                    ALTER ROLE feed_app WITH PASSWORD '${FEED_APP_PASS}';
                   END IF;
                 END
                 \$\$;
@@ -152,9 +155,9 @@ spec:
                 DO \$\$
                 BEGIN
                   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'notification_app') THEN
-                    CREATE ROLE notification_app WITH LOGIN PASSWORD '${NOTIF_APP_PASS:-postgres}';
+                    CREATE ROLE notification_app WITH LOGIN PASSWORD '${NOTIF_APP_PASS}';
                   ELSE
-                    ALTER ROLE notification_app WITH PASSWORD '${NOTIF_APP_PASS:-postgres}';
+                    ALTER ROLE notification_app WITH PASSWORD '${NOTIF_APP_PASS}';
                   END IF;
                 END
                 \$\$;

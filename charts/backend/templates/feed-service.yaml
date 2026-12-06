@@ -127,11 +127,7 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-            - name: VAULT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: VAULT_TOKEN
+
             - name: SENTRY_DSN
               valueFrom:
                 secretKeyRef:

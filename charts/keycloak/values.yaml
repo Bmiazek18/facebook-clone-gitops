@@ -2,8 +2,6 @@ keycloak:
   hostname: "auth.lab-bm.com"
   image: "ghcr.io/bmiazek18/facebook-clone-keycloak:5e837c3f31fdd5b0a4eef0fe0d2fe879eb2f7059"
   adminUser: "admin"
-  adminPassword: "admin"
-  actionTokenSecret: "7bA9xN2mK5vP8rQ1wZ4eT7yU0iO3pL6k"
   replicaCount: 1
   servicePort: 8080
   resources:
@@ -17,7 +15,6 @@ database:
   image: "postgres:16-alpine"
   name: "keycloak"
   user: "keycloak"
-  password: "keycloak"
   storageSize: "5Gi"
   servicePort: 5432
   resources:

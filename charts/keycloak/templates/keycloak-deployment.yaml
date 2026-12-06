@@ -26,7 +26,6 @@ spec:
             - "start"
             - "--import-realm"
             - "--spi-action-token-handler-action-token-example-enabled=true"
-            - "--spi-action-token-handler-action-token-example-hmac-secret={{ .Values.keycloak.actionTokenSecret }}"
           env:
             # Baza danych
             - name: KC_DB
@@ -36,7 +35,10 @@ spec:
             - name: KC_DB_USERNAME
               value: {{ .Values.database.user | quote }}
             - name: KC_DB_PASSWORD
-              value: {{ .Values.database.password | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_DB_PASSWORD
 
             # Domena i integracja z Cloudflare SSL
             - name: KC_HOSTNAME
@@ -54,11 +56,17 @@ spec:
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: {{ .Values.keycloak.adminUser | quote }}
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
-              value: {{ .Values.keycloak.adminPassword | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
             - name: KEYCLOAK_ADMIN
               value: {{ .Values.keycloak.adminUser | quote }}
             - name: KEYCLOAK_ADMIN_PASSWORD
-              value: {{ .Values.keycloak.adminPassword | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
 
             # Konfiguracja logów
             - name: KC_LOG_LEVEL
@@ -68,7 +76,10 @@ spec:
 
             # Facebook login secret for device token cookie SPI
             - name: FACEBOOK_LOGIN_SECRET
-              value: {{ .Values.keycloak.actionTokenSecret | default "7bA9xN2mK5vP8rQ1wZ4eT7yU0iO3pL6k" | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: FACEBOOK_LOGIN_SECRET
           volumeMounts:
             - name: realm-config
               mountPath: /opt/keycloak/data/import/realm-export.json

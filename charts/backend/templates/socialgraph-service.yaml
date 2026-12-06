@@ -58,11 +58,7 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-            - name: VAULT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: VAULT_TOKEN
+
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               valueFrom:
                 configMapKeyRef:

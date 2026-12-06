@@ -1,21 +1,35 @@
-apiVersion: v1
-kind: Secret
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-  name: minio-creds-secret
+  name: minio-creds-secret-eso
   namespace: apps
-type: Opaque
-stringData:
-  config.env: |-
-    export MINIO_ROOT_USER={{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" }}
-    export MINIO_ROOT_PASSWORD={{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" }}
-    export MINIO_BROWSER=on
-  rootUser: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
-  rootPassword: {{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" | quote }}
-  accesskey: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
-  secretkey: {{ .Values.secrets.MINIO_ROOT_PASSWORD | default "minio-root-secure-password" | quote }}
-
+  labels:
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-backend
+    kind: SecretStore
+  target:
+    name: minio-creds-secret
+    creationPolicy: Owner
+    template:
+      type: Opaque
+      engineVersion: v2
+      data:
+        config.env: |-
+          export MINIO_ROOT_USER={{ "{{ .MINIO_ROOT_USER }}" }}
+          export MINIO_ROOT_PASSWORD={{ "{{ .MINIO_ROOT_PASSWORD }}" }}
+          export MINIO_BROWSER=on
+        rootUser: '{{ "{{ .MINIO_ROOT_USER }}" }}'
+        rootPassword: '{{ "{{ .MINIO_ROOT_PASSWORD }}" }}'
+        accesskey: '{{ "{{ .MINIO_ROOT_USER }}" }}'
+        secretkey: '{{ "{{ .MINIO_ROOT_PASSWORD }}" }}'
+  dataFrom:
+    - extract:
+        key: backend-runtime-secrets
 ---
 apiVersion: minio.min.io/v2
 kind: Tenant

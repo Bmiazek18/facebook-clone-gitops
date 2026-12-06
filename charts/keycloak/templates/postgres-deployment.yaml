@@ -31,7 +31,10 @@ spec:
             - name: POSTGRES_USER
               value: {{ .Values.database.user | quote }}
             - name: POSTGRES_PASSWORD
-              value: {{ .Values.database.password | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-runtime-secrets
+                  key: KEYCLOAK_DB_PASSWORD
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           livenessProbe:

@@ -1,10 +1,96 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: vault-selfsigned
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vault-ca
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  isCA: true
+  commonName: vault-ca
+  secretName: vault-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: vault-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: vault-ca-issuer
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ca:
+    secretName: vault-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vault-server
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  secretName: vault-tls
+  issuerRef:
+    name: vault-ca-issuer
+    kind: Issuer
+  dnsNames:
+    - vault
+    - vault.apps
+    - vault.apps.svc
+    - vault.apps.svc.cluster.local
+    - vault-api
+    - vault-api.apps
+    - vault-api.apps.svc
+    - vault-api.apps.svc.cluster.local
+    - localhost
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-config
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  vault.hcl: |
+    ui = true
+    disable_mlock = true
+    api_addr = "https://vault.apps.svc.cluster.local:8200"
+    cluster_addr = "https://vault.apps.svc.cluster.local:8201"
+    storage "raft" {
+      path = "/vault/data"
+      node_id = "vault-0"
+    }
+    listener "tcp" {
+      address = "0.0.0.0:8200"
+      cluster_address = "0.0.0.0:8201"
+      tls_cert_file = "/vault/tls/tls.crt"
+      tls_key_file = "/vault/tls/tls.key"
+    }
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   name: vault
-  namespace: apps
+  namespace: {{ .Release.Namespace | default "apps" }}
   labels:
     app: vault
     tier: infra
@@ -21,56 +107,77 @@ spec:
         tier: infra
     spec:
       serviceAccountName: vault
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-      - name: vault
-        image: hashicorp/vault:1.15.6
-        args:
-        - "server"
-        - "-dev"
-        ports:
-        - containerPort: 8200
-          name: http
-
+        - name: vault
+          image: hashicorp/vault:2.2.2
+          args: ["server", "-config=/vault/config/vault.hcl"]
+          ports:
+            - containerPort: 8200
+              name: api
+            - containerPort: 8201
+              name: cluster
+          env:
+            - name: VAULT_ADDR
+              value: "https://127.0.0.1:8200"
+            - name: VAULT_CACERT
+              value: /vault/tls/ca.crt
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 10
+          volumeMounts:
+            - name: vault-data
+              mountPath: /vault/data
+            - name: vault-config
+              mountPath: /vault/config
+              readOnly: true
+            - name: vault-tls
+              mountPath: /vault/tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: vault-config
+          configMap:
+            name: vault-config
+        - name: vault-tls
+          secret:
+            secretName: vault-tls
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: vault-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
         resources:
           requests:
-            cpu: 100m
-            memory: 128Mi
-          limits:
-            cpu: 500m
-            memory: 256Mi
-        env:
-        - name: VAULT_DEV_ROOT_TOKEN_ID
-          value: "vault-root-token"
-        - name: VAULT_DEV_LISTEN_ADDRESS
-          value: "0.0.0.0:8200"
-        - name: VAULT_ADDR
-          value: "http://127.0.0.1:8200"
-        volumeMounts:
-        - name: vault-data
-          mountPath: /vault/data
-        livenessProbe:
-          httpGet:
-            path: /v1/sys/health
-            port: 8200
-          initialDelaySeconds: 30
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /v1/sys/health
-            port: 8200
-          initialDelaySeconds: 10
-          periodSeconds: 5
-      securityContext:
-        fsGroup: 1000
-  volumeClaimTemplates:
-  - metadata:
-      name: vault-data
-    spec:
-      accessModes: [ "ReadWriteOnce" ]
-      storageClassName: local-path
-      resources:
-        requests:
-          storage: 5Gi
+            storage: 5Gi
 ---
 apiVersion: v1
 kind: Service
@@ -78,52 +185,52 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   name: vault
-  namespace: apps
+  namespace: {{ .Release.Namespace | default "apps" }}
 spec:
   selector:
     app: vault
   ports:
-  - port: 8200
-    targetPort: 8200
-    name: http
-  type: ClusterIP
-
+    - port: 8200
+      targetPort: api
+      name: api
+    - port: 8201
+      targetPort: cluster
+      name: cluster
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: vault-api
+  namespace: {{ .Release.Namespace | default "apps" }}
+spec:
+  selector:
+    app: vault
+  ports:
+    - port: 8200
+      targetPort: api
+      name: api
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-wave: "0"
   name: vault
-  namespace: apps
-
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
-  name: vault
-rules:
-- apiGroups: [""]
-  resources: ["secrets"]
-  verbs: ["create", "read", "update", "delete", "list"]
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["create", "read", "update", "delete", "list"]
-
+  namespace: {{ .Release.Namespace | default "apps" }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
-  name: vault
+    argocd.argoproj.io/sync-wave: "0"
+  name: vault-auth-delegator
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: vault
+  name: system:auth-delegator
 subjects:
-- kind: ServiceAccount
-  name: vault
-  namespace: apps
+  - kind: ServiceAccount
+    name: vault
+    namespace: {{ .Release.Namespace | default "apps" }}

@@ -2,7 +2,6 @@ namespace: apps
 
 grafana:
   adminUser: admin
-  adminPassword: admin-password
   service:
     type: ClusterIP
     port: 3000

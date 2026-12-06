@@ -46,11 +46,7 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-            - name: VAULT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: VAULT_TOKEN
+
             - name: FEED_SERVICE_GRPC_ADDRESS
               value: "dns:///feedservice:9092"
             - name: USER_SERVICE_GRPC_ADDRESS
