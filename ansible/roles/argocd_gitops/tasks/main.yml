@@ -33,8 +33,12 @@
 
 - name: Deploy Cloudflare Tunnel (cloudflared)
   when: cloudflare_tunnel_token != ""
+  no_log: true
   ansible.builtin.shell:
     cmd: |
+      /usr/local/bin/k3s kubectl create secret generic cloudflare-tunnel -n infra \
+        --from-literal=token={{ cloudflare_tunnel_token | quote }} --dry-run=client -o yaml \
+        | /usr/local/bin/k3s kubectl apply -f -
       cat <<EOF | /usr/local/bin/k3s kubectl apply -f -
       apiVersion: apps/v1
       kind: Deployment
@@ -45,11 +49,12 @@
         replicas: 1
         selector:
           matchLabels:
-            app: cloudflared
+            app: cloudflare-tunnel
         template:
           metadata:
             labels:
-              app: cloudflared
+              app: cloudflare-tunnel
+              tier: gateway
           spec:
             containers:
             - name: cloudflared
@@ -58,8 +63,12 @@
               - tunnel
               - --no-autoupdate
               - run
-              - --token
-              - {{ cloudflare_tunnel_token }}
+              env:
+              - name: TUNNEL_TOKEN
+                valueFrom:
+                  secretKeyRef:
+                    name: cloudflare-tunnel
+                    key: token
               resources:
                 requests:
                   cpu: 50m

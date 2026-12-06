@@ -1,21 +1,35 @@
 ---
-apiVersion: v1
-kind: Secret
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
 metadata:
+  namespace: apps
   name: imgproxy-hmac-secret
   labels:
     app.kubernetes.io/name: imgproxy
     app.kubernetes.io/component: media-cdn
-type: Opaque
-stringData:
-  # Override these 32-byte hex values in production (Vault / ExternalSecrets)
-  IMGPROXY_KEY: "6162636465666768696a6b6c6d6e6f707172737475767778797a303132333435"
-  IMGPROXY_SALT: "73616c7430313233343536373839616263646566303132333435363738396162"
+spec:
+  refreshInterval: 30s
+  secretStoreRef:
+    name: vault-backend
+    kind: SecretStore
+  target:
+    name: imgproxy-hmac-secret
+    creationPolicy: Owner
+  data:
+    - secretKey: IMGPROXY_KEY
+      remoteRef:
+        key: backend-runtime-secrets
+        property: IMGPROXY_KEY
+    - secretKey: IMGPROXY_SALT
+      remoteRef:
+        key: backend-runtime-secrets
+        property: IMGPROXY_SALT
 
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: apps
   name: imgproxy
   labels:
     app.kubernetes.io/name: imgproxy
@@ -88,6 +102,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: apps
   name: imgproxy
   labels:
     app.kubernetes.io/name: imgproxy
@@ -104,6 +119,7 @@ spec:
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  namespace: apps
   name: nginx-cdn-config
   labels:
     app.kubernetes.io/name: nginx-cdn
@@ -115,6 +131,11 @@ data:
         worker_connections 2048;
     }
     http {
+        # Cloudflare Tunnel is the only allowed caller. K3s defaults to this
+        # Pod CIDR; keep ingress restricted to cloudflared with NetworkPolicy.
+        real_ip_header CF-Connecting-IP;
+        real_ip_recursive on;
+        set_real_ip_from 10.42.0.0/16;
         proxy_temp_path /tmp/proxy_temp;
         client_body_temp_path /tmp/client_temp;
         fastcgi_temp_path /tmp/fastcgi_temp;
@@ -123,14 +144,21 @@ data:
 
         proxy_cache_path /var/cache/nginx/imgproxy levels=1:2 keys_zone=imgproxy_cache:32m max_size=2g inactive=30d use_temp_path=off;
 
+        resolver kube-dns.kube-system.svc.cluster.local valid=5s ipv6=off;
+
+        # Open-source dynamic upstream DNS (requires Nginx >= 1.27.3).
         upstream imgproxy_media {
-            server imgproxy:8080 max_fails=3 fail_timeout=10s;
+            zone imgproxy_media 64k;
+            server imgproxy.apps.svc.cluster.local:8080 resolve max_fails=3 fail_timeout=10s;
             keepalive 32;
         }
 
         server {
             listen 8098;
             server_name cdn.lab-bm.com _;
+            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options DENY always;
 
             location = /health {
                 proxy_pass http://imgproxy_media/health;
@@ -142,6 +170,8 @@ data:
                 proxy_http_version 1.1;
                 proxy_set_header Connection "";
                 proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
 
                 proxy_cache imgproxy_cache;
                 proxy_cache_key "$request_uri";
@@ -155,6 +185,9 @@ data:
 
                 add_header Cache-Control "public, max-age=31536000, immutable" always;
                 add_header X-Cache-Status $upstream_cache_status always;
+                add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+                add_header X-Content-Type-Options nosniff always;
+                add_header X-Frame-Options DENY always;
             }
         }
     }
@@ -163,6 +196,7 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: apps
   name: nginx-cdn
   labels:
     app.kubernetes.io/name: nginx-cdn
@@ -183,7 +217,7 @@ spec:
         runAsUser: 101
       containers:
         - name: nginx
-          image: nginxinc/nginx-unprivileged:1.27-alpine
+          image: nginxinc/nginx-unprivileged:1.29-alpine
           ports:
             - containerPort: 8098
               name: http
@@ -234,6 +268,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: apps
   name: nginx-cdn
   labels:
     app.kubernetes.io/name: nginx-cdn
@@ -248,20 +283,68 @@ spec:
 
 ---
 apiVersion: networking.k8s.io/v1
-kind: Ingress
+kind: NetworkPolicy
 metadata:
-  name: media-cdn-ingress
+  namespace: apps
+  name: nginx-cdn-from-cloudflared-only
   labels:
     app.kubernetes.io/name: nginx-cdn
 spec:
-  rules:
-    - host: cdn.lab-bm.com
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: nginx-cdn
-                port:
-                  number: 8098
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nginx-cdn
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: infra
+          podSelector:
+            matchLabels:
+              app: cloudflare-tunnel
+      ports:
+        - protocol: TCP
+          port: 8098
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: apps
+  name: imgproxy-from-nginx-cdn
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: imgproxy
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nginx-cdn
+      ports:
+        - protocol: TCP
+          port: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: apps
+  name: minio-from-imgproxy
+spec:
+  podSelector:
+    matchLabels:
+      v1.min.io/tenant: minio
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: imgproxy
+      ports:
+        - protocol: TCP
+          port: 9000
