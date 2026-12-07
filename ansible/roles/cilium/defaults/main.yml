@@ -6,6 +6,8 @@
 cilium_cli_version: "v0.16.20"
 cilium_version: "1.16.3"
 cilium_wireguard_encryption: true
+cilium_mutual_auth_enabled: true
+cilium_spire_trust_domain: "spiffe.cilium"
 cilium_kube_proxy_replacement: true
 cilium_k8s_service_host: "127.0.0.1"
 cilium_k8s_service_port: 6443

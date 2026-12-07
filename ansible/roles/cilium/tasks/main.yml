@@ -53,6 +53,9 @@
       --set encryption.enabled={{ cilium_wireguard_encryption | bool | lower }}
       --set encryption.type=wireguard
       --set encryption.nodeEncryption=true
+      --set authentication.mutual.spire.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.install.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.trustDomain={{ cilium_spire_trust_domain }}
       --set l7Proxy={{ cilium_enable_l7_proxy | bool | lower }}
       --set hubble.enabled={{ cilium_enable_hubble | bool | lower }}
       --set hubble.relay.enabled=true
@@ -120,5 +123,6 @@
   ansible.builtin.debug:
     msg:
       - "Cilium eBPF CNI: ACTIVE"
+      - "Cilium Mutual Auth (SPIFFE): {{ cilium_mutual_auth_enabled }}"
       - "Hubble UI NodePort: http://{{ ansible_host | default('node-ip') }}:{{ cilium_hubble_ui_nodeport }}"
       - "Zero-Trust Policies Applied: {{ cilium_enable_zero_trust_policies }}"

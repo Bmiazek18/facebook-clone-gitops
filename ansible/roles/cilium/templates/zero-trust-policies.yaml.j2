@@ -148,6 +148,34 @@ spec:
         - matchName: "api.openai.com"
         - matchPattern: "*.huggingface.co"
         - matchPattern: "*.hf.space"
+{% if cilium_mutual_auth_enabled | bool %}
+
+---
+# 5. Zero-Trust Mutual Authentication (SPIFFE mTLS) for E2EE Key Service
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: e2ee-key-service-spiffe-mtls
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels:
+      app: e2ee-key-service
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            tier: backend
+        - matchLabels:
+            app: edge-gateway
+        - matchLabels:
+            app: user-edge-service
+      authentication:
+        mode: "required"
+      toPorts:
+        - ports:
+            - port: "8088"
+              protocol: TCP
+{% endif %}
       toPorts:
         - ports:
             - port: "443"
