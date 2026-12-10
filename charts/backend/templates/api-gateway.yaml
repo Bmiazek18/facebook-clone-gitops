@@ -162,6 +162,13 @@ data:
                 add_header Content-Type text/plain;
             }
 
+            # Safe WAF/Edge Sinkhole for Hurl synthetic probes (never hits backend)
+            location = /__waf-sinkhole {
+                access_log off;
+                add_header Content-Type text/plain;
+                return 200 'SINKHOLE_OK';
+            }
+
             {{- if .Values.keyTransparency.enabled }}
             # Only expose read-only verification endpoints. Signing keys remain server-side.
             location = /key-transparency/auditor/v1/public-key { return 404; }
