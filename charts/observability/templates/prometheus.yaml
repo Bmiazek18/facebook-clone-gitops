@@ -32,6 +32,7 @@ metadata:
   namespace: {{ .Values.namespace | default "apps" }}
   labels:
     app: prometheus
+    tier: observability
 spec:
   replicas: 1
   selector:
@@ -41,6 +42,7 @@ spec:
     metadata:
       labels:
         app: prometheus
+        tier: observability
     spec:
       containers:
       - name: prometheus

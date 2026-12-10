@@ -6,6 +6,7 @@ metadata:
   name: marketplace-edge-service
   labels:
     app: marketplace-edge-service
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount | default 1 }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: marketplace-edge-service
+        tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
@@ -36,7 +38,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

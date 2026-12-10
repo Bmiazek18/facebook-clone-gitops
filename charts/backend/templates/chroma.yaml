@@ -6,6 +6,7 @@ metadata:
   name: chroma
   labels:
     app: chroma
+    tier: ai
 spec:
   replicas: 1
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: chroma
+        tier: ai
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"

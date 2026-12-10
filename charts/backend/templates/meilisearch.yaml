@@ -7,6 +7,7 @@ metadata:
   namespace: apps
   labels:
     app: meilisearch
+    tier: database
 spec:
   serviceName: meilisearch
   replicas: 1
@@ -17,6 +18,7 @@ spec:
     metadata:
       labels:
         app: meilisearch
+        tier: database
     spec:
       containers:
         - name: meilisearch

@@ -15,7 +15,7 @@ images:
     tag: "21a6b9d57c1659e8d71d9ece35b349d570b853e2"
   socialgraphEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-socialgraph-edge-service
-    tag: "21a6b9d57c1659e8d71d9ece35b349d570b853e2"
+    tag: "92ffc3d717936fec59d7f4ba23be1a356bb5a58d"
   videoAbrService:
     repository: ghcr.io/bmiazek18/facebook-clone-video-abr-service
     tag: "4286dc5514f6eb074646124dbe6e5c1861e02617"
@@ -64,6 +64,15 @@ images:
   metaAiService:
     repository: ghcr.io/bmiazek18/facebook-clone-meta-ai-service
     tag: "7124d26f4ead224cae1e14e3f667b47dabd8cd0a"
+  keyTransparencyService:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-service
+    tag: "disabled-until-published"
+  keyTransparencyAuditor:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-auditor
+    tag: "disabled-until-published"
+  keyTransparencyWitness:
+    repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-witness
+    tag: "disabled-until-published"
   chroma:
     repository: chromadb/chroma
     tag: "0.6.3"
@@ -83,7 +92,21 @@ imagePullPolicy: IfNotPresent
 postgresMtls:
   enabled: true
 apiHost: "api.lab-bm.com"
-keycloakJwksUrl: "http://keycloak-service:8080/realms/myrealm/protocol/openid-connect/certs"
+keycloakJwksUrl: "http://keycloak-service:8080/realms/facebook-clone/protocol/openid-connect/certs"
+keyTransparency:
+  # Enable only after the Vault secrets and pinned genesis checkpoint are configured.
+  enabled: false
+  # Bootstrap the persistent directory alone to obtain and independently pin its genesis head.
+  directoryOnly: false
+  trustedInitialEpoch: ""
+  trustedInitialRootHash: ""
+  trustedInitialVrfPublicKey: ""
+  allowedOrigin: "https://lab-bm.com"
+  persistence:
+    storageClass: local-path
+    directorySize: 5Gi
+    auditorSize: 1Gi
+    witnessSize: 1Gi
 config:
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db
   NOTIFICATION_DATASOURCE_URL: jdbc:postgresql://postgresql-notifications.apps.svc.cluster.local:5432/notifications_db
@@ -106,7 +129,7 @@ config:
   SCYLLA_CONTACT_POINTS: scylla-cluster-client.apps.svc.cluster.local:9042
   MQTT_BROKER_URL: tcp://mqtt-broker.apps.svc.cluster.local:1883
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-kafka-bootstrap.apps.svc.cluster.local:9092
-  VAULT_URI: http://vault.apps.svc.cluster.local:8200
+  VAULT_URI: https://vault-api.apps.svc.cluster.local:8200
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
   LINK_GUARD_SERVICE_URL: http://linkguard-service:8086
   INFERENCE_SERVICE_URL: http://inference-service:8000

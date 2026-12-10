@@ -7,6 +7,7 @@ metadata:
   name: socialgraph-service
   labels:
     app: socialgraph-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: socialgraph-service
+        tier: core
 
       annotations:
 
@@ -57,18 +59,14 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-            - name: VAULT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: VAULT_TOKEN
+
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               valueFrom:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
 
           startupProbe:
             grpc:

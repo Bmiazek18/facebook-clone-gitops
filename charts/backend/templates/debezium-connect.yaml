@@ -7,6 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   labels:
     app: debezium-connect
+    tier: broker
 spec:
   replicas: 1
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: debezium-connect
+        tier: broker
     spec:
       containers:
         - name: debezium-connect
@@ -46,6 +48,8 @@ spec:
               value: "org.apache.kafka.connect.json.JsonConverter"
             - name: ENABLE_DEBEZIUM_SCRIPTING
               value: "true"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           resources:
             requests:
               cpu: 100m
@@ -145,6 +149,10 @@ metadata:
     helm.sh/hook-delete-policy: hook-succeeded
 spec:
   template:
+    metadata:
+      labels:
+        app: debezium-register-connectors
+        tier: broker
     spec:
       restartPolicy: OnFailure
       volumes:

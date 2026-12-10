@@ -23,10 +23,16 @@ keycloak:
 frontendUrl: "https://lab-bm.com"
 apiUrl: "https://api.lab-bm.com"
 otelEndpoint: "https://api.lab-bm.com/v1/traces"
-mqttUrl: "ws://localhost:8080/mqtt"
+mqttUrl: "wss://mqtt.lab-bm.com"
 redis:
   host: "redis.apps.svc.cluster.local"
   port: "6379"
   url: "redis://redis.apps.svc.cluster.local:6379"
 apiGatewayUrl: "http://api-gateway.apps.svc.cluster.local:8080"
 tusdUrl: "http://api-gateway.apps.svc.cluster.local:8080"
+keyTransparency:
+  auditorUrl: "https://api.lab-bm.com/key-transparency/auditor"
+  auditorPublicKey: ""
+  witnessUrl: "https://api.lab-bm.com/key-transparency/witness"
+  witnessPublicKey: ""
+  required: true

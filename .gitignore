@@ -1,3 +1,4 @@
 # macOS metadata
 .DS_Store
 *.asm
+/vault-ca.crt

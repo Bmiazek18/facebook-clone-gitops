@@ -6,6 +6,7 @@ metadata:
   name: marketplace-service
   labels:
     app: marketplace-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount | default 1 }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: marketplace-service
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
@@ -31,10 +33,7 @@ spec:
               containerPort: 9096
           env:
             - name: SPRING_DATASOURCE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: backend-runtime-config
-                  key: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db?ssl=true&sslmode=require"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -61,7 +60,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           startupProbe:
             grpc:
               port: 9096

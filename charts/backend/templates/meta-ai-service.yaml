@@ -6,6 +6,7 @@ metadata:
   name: meta-ai-service
   labels:
     app: meta-ai-service
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount | default 1 }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: meta-ai-service
+        tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
@@ -117,13 +119,13 @@ spec:
             {{- toYaml .Values.metaAiResources | nindent 12 }}
           readinessProbe:
             httpGet:
-              path: /health
+              path: /chat-threads
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /health
+              path: /chat-threads
               port: http
             initialDelaySeconds: 15
             periodSeconds: 20

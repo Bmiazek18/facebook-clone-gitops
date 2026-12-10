@@ -51,16 +51,12 @@ data:
     health_check:
       listen: 0.0.0.0:8088
       path: /health
-    limits:
-      max_depth: 15
-      max_height: 200
-      max_aliases: 30
-      max_root_fields: 10
     headers:
       all:
         request:
-          - propagate:
-              matching: "(?i)^(authorization|x-.*)$"
+          operations:
+            - propagate:
+                matching: "(?i)^(authorization|x-.*)$"
     rhai:
       scripts: "/dist/config"
       main: "main.rhai"

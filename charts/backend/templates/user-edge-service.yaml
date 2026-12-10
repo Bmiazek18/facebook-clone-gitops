@@ -6,6 +6,7 @@ metadata:
   name: userservice-edge
   labels:
     app: userservice-edge
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: userservice-edge
+        tier: edge
 
       annotations:
 
@@ -45,7 +47,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

@@ -6,6 +6,7 @@ metadata:
   name: chat-edge-service
   labels:
     app: chat-edge-service
+    tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: chat-edge-service
+        tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
@@ -44,11 +46,7 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-            - name: VAULT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: VAULT_TOKEN
+
             - name: SENTRY_DSN
               valueFrom:
                 secretKeyRef:
@@ -65,7 +63,7 @@ spec:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms256m -Xmx512m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

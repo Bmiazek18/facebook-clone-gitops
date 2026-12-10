@@ -31,13 +31,15 @@ spec:
               mountPath: /usr/local/bin/mc
           env:
             - name: MINIO_ROOT_USER
-              value: {{ .Values.secrets.MINIO_ROOT_USER | default "minio-root-admin" | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: MINIO_ROOT_USER
             - name: MINIO_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: backend-runtime-secrets
                   key: MINIO_ROOT_PASSWORD
-                  optional: true
             - name: MINIO_APP_ACCESS_KEY
               value: {{ .Values.secrets.MINIO_ACCESS_KEY | default "facebook_app" | quote }}
             - name: MINIO_APP_SECRET_KEY
@@ -45,15 +47,17 @@ spec:
                 secretKeyRef:
                   name: backend-runtime-secrets
                   key: MINIO_SECRET_KEY
-                  optional: true
           command:
             - /bin/sh
             - -c
             - |
               set -e
+              : "${MINIO_ROOT_USER:?Vault secret MINIO_ROOT_USER is missing}"
+              : "${MINIO_ROOT_PASSWORD:?Vault secret MINIO_ROOT_PASSWORD is missing}"
+              : "${MINIO_APP_ACCESS_KEY:?MINIO_APP_ACCESS_KEY is missing}"
+              : "${MINIO_APP_SECRET_KEY:?Vault secret MINIO_SECRET_KEY is missing}"
               echo "Waiting for MinIO service to become ready..."
-              ROOT_PW="${MINIO_ROOT_PASSWORD:-minio-root-secure-password}"
-              until mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" "$ROOT_PW" 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" minio-root-secure-password 2>/dev/null || mc alias set myminio http://minio.apps.svc.cluster.local:80 minioadmin minioadmin 2>/dev/null; do
+              until mc alias set myminio http://minio.apps.svc.cluster.local:80 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" 2>/dev/null; do
                 echo "MinIO not ready yet, waiting 3s..."
                 sleep 3
               done

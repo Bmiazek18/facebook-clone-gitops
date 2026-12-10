@@ -6,6 +6,7 @@ metadata:
   name: inference-service
   labels:
     app: inference-service
+    tier: core
 spec:
   replicas: 1
   selector:
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: inference-service
+        tier: core
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
@@ -33,6 +35,8 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+            - name: MALLOC_ARENA_MAX
+              value: "2"
           readinessProbe:
             httpGet:
               path: /health

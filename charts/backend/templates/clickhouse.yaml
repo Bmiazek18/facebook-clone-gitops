@@ -99,6 +99,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
   name: clickhouse-analytics
   namespace: {{ .Release.Namespace | default "apps" }}
+  labels:
+    app: clickhouse-analytics
+    tier: database
 spec:
   serviceName: clickhouse-analytics
   replicas: 1
@@ -109,6 +112,7 @@ spec:
     metadata:
       labels:
         app: clickhouse-analytics
+        tier: database
     spec:
       containers:
         - name: clickhouse

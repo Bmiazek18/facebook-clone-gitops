@@ -7,6 +7,7 @@ metadata:
   namespace: apps
   labels:
     app: search-service
+    tier: core
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -16,6 +17,7 @@ spec:
     metadata:
       labels:
         app: search-service
+        tier: core
 
       annotations:
 
@@ -71,7 +73,7 @@ spec:
             - name: OTEL_SERVICE_NAME
               value: "search-service"
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseZGC -XX:+ZGenerational -Xms128m -Xmx256m"
+              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
           startupProbe:
             grpc:
               port: 9097
