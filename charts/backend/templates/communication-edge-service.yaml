@@ -3,50 +3,66 @@ kind: Deployment
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: chat-edge-service
+  name: communication-edge-service
   labels:
-    app: chat-edge-service
+    app: communication-edge-service
     tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: chat-edge-service
+      app: communication-edge-service
   template:
     metadata:
       labels:
-        app: chat-edge-service
+        app: communication-edge-service
         tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
-        prometheus.io/port: "8089"
+        prometheus.io/port: "8085"
     spec:
-      serviceAccountName: chat-edge-service-sa
+      serviceAccountName: communication-edge-service-sa
       containers:
-        - name: chat-edge-service
-          image: "{{ .Values.images.chatEdgeService.repository }}:{{ .Values.images.chatEdgeService.tag }}"
+        - name: communication-edge-service
+          image: "{{ .Values.images.communicationEdgeService.repository }}:{{ .Values.images.communicationEdgeService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
-              containerPort: 8089
+              containerPort: 8085
           env:
-            - name: CHAT_SERVICE_GRPC_ADDRESS
+            - name: SPRING_DATA_REDIS_HOST
               valueFrom:
                 configMapKeyRef:
                   name: backend-runtime-config
-                  key: CHAT_SERVICE_GRPC_ADDRESS
+                  key: SPRING_DATA_REDIS_HOST
+            - name: SPRING_DATA_REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATA_REDIS_PORT
             - name: USER_SERVICE_GRPC_ADDRESS
               valueFrom:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: USER_SERVICE_GRPC_ADDRESS
+            - name: NOTIFICATION_SERVICE_GRPC_ADDRESS
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: NOTIFICATION_SERVICE_GRPC_ADDRESS
+            - name: CHAT_SERVICE_GRPC_ADDRESS
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: CHAT_SERVICE_GRPC_ADDRESS
+            - name: CHAT_SERVICE_REST_URL
+              value: "http://chat-service:8083"
             - name: VAULT_URI
               valueFrom:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-
             - name: SENTRY_DSN
               valueFrom:
                 secretKeyRef:
@@ -91,13 +107,13 @@ kind: Service
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: chat-edge-service
+  name: communication-edge-service
 spec:
   selector:
-    app: chat-edge-service
+    app: communication-edge-service
   ports:
     - name: http
-      port: 8089
+      port: 8085
       targetPort: http
 ---
 apiVersion: v1
@@ -105,12 +121,11 @@ kind: Service
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: chat-edge
+  name: communication-edge
 spec:
   selector:
-    app: chat-edge-service
+    app: communication-edge-service
   ports:
     - name: http
-      port: 8089
+      port: 8085
       targetPort: http
-

@@ -6,6 +6,7 @@ schema
   mutation: Mutation
 }
 
+
 directive @join__directive(graphs: [join__Graph!], name: String!, args: join__DirectiveArguments) repeatable on SCHEMA | OBJECT | INTERFACE | FIELD_DEFINITION
 
 directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
@@ -35,75 +36,195 @@ input AddCommentInput
   @join__type(graph: FEED)
 {
   postId: ID!
-  userId: ID!
+  userId: ID
   parentId: ID
   content: String!
+  richText: RichTextInput
   mediaUrl: String
 }
 
-type BirthdayUser
+type AddCommentPayload
+  @join__type(graph: FEED)
+{
+  comment: Comment
+  userErrors: [UserError!]!
+}
+
+type ReactToCommentPayload
+  @join__type(graph: FEED)
+{
+  comment: Comment
+  likesCount: Int!
+  topReactions: [String!]
+  reactions: [ReactionDetail!]!
+  viewerReaction: String
+  userErrors: [UserError!]!
+}
+
+"""Friend birthday representation with computed age and days difference"""
+type BirthdayFriend
   @join__type(graph: SOCIALGRAPH)
 {
+  """User unique identifier"""
   userId: ID!
+
+  """Formatted birth date string"""
   birthDate: String!
+
+  """Calculated user age"""
+  age: Int
+
+  """Days remaining until next birthday celebration"""
+  daysDiff: Int
+
+  """Resolved federated user entity"""
   user: UserSearchResponse
 }
 
+"""Birthday details for a connected friend"""
+type BirthdayUser
+  @join__type(graph: SOCIALGRAPH)
+{
+  """User unique identifier"""
+  userId: ID!
+
+  """Formatted birth date string"""
+  birthDate: String!
+
+  """Resolved federated user entity"""
+  user: UserSearchResponse
+}
+
+"""Chat message record"""
 type ChatMessage
   @join__type(graph: CHAT)
 {
+  """Unique message identifier"""
   messageId: String!
+
+  """Sender user ID"""
   senderId: String!
+
+  """Message textual content"""
   text: String!
+
+  """Epoch millisecond timestamp"""
   time: Float!
+
+  """Serialized JSON map of emoji reactions and reacting users"""
   reactionsJson: String
+
+  """Referenced reply message ID"""
   replyToId: String
+
+  """Quoted reply message text"""
   replyToText: String
+
+  """Sender of quoted reply message"""
   replyToSenderId: String
+
+  """Attached image URL"""
   imageUrl: String
+
+  """Attached voice note audio URL"""
   audioUrl: String
+
+  """Voice note duration in seconds"""
   duration: Int
+
+  """Whether message is pinned in conversation"""
   isPinned: Boolean
+
+  """Attached document/file URL"""
   fileUrl: String
+
+  """Original file attachment name"""
   fileName: String
+
+  """File attachment size in bytes"""
   fileSize: Float
+
+  """Preview URL metadata"""
   linkUrl: String
+
+  """System action identifier (call_started, call_ended)"""
   systemActionType: String
+
+  """System action payload parameters"""
   systemActionPayload: String
+
+  """Serialized mentions and text entity formatting"""
+  entitiesJson: String
+
+  """List of image URLs if message contains multiple photos (album / collage)"""
+  mediaUrls: [String!]
 }
 
+"""Assigned custom nickname mapping"""
 type ChatNickname
   @join__type(graph: CHAT)
 {
+  """Target participant user ID"""
   userId: ID!
+
+  """Custom display nickname"""
   nickname: String!
 }
 
+"""Thread level customization and metadata"""
 type ChatSettings
   @join__type(graph: CHAT)
 {
+  """Selected theme identifier"""
   themeId: Int
+
+  """Default conversation quick reaction emoji"""
   emoji: String
+
+  """Custom participant nicknames"""
   nicknames: [ChatNickname!]!
+
+  """All participants in thread"""
   participants: [ChatUser!]!
+
+  """Whether this conversation is a group chat"""
   isGroup: Boolean!
 }
 
+"""Chat participant profile snapshot"""
 type ChatUser
   @join__type(graph: CHAT)
 {
+  """User identifier"""
   id: ID!
+
+  """First name"""
   firstName: String
+
+  """Last name"""
   lastName: String
+
+  """Avatar S3 object key"""
   avatarId: String
+
+  """Public avatar URL"""
   avatar: String
+
+  """Assigned custom nickname in conversation"""
+  nickname: String
 }
 
+"""Composite response containing user profile, message list, and settings"""
 type ChatWithUserResponse
   @join__type(graph: CHAT)
 {
+  """Target user details"""
   user: ChatUser!
+
+  """Chronological message history"""
   messages: [ChatMessage!]!
+
+  """Customization and thread settings"""
   settings: ChatSettings!
 }
 
@@ -114,19 +235,56 @@ type ClearSessionResponse
   message: String
 }
 
+"""
+Comment entry published under a post or threaded reply
+"""
 type Comment
   @join__type(graph: FEED, key: "id")
   @join__type(graph: USERS, key: "id")
 {
+  """Unique UUID identifier of the comment"""
   id: ID!
+
+  """User UUID of the comment author"""
   userId: ID! @join__field(graph: FEED) @join__field(graph: USERS, external: true)
+
+  """Post UUID to which this comment belongs"""
   postId: ID! @join__field(graph: FEED)
+
+  """Parent comment UUID when this comment is a threaded reply"""
   parentId: ID @join__field(graph: FEED)
+
+  """Textual content of the comment with mention and emoji support"""
   content: String! @join__field(graph: FEED)
+
+  """Rich text content and entity ranges for mentions and links"""
+  richText: RichText @join__field(graph: FEED)
+
+  """ISO-8601 creation timestamp"""
   createdAt: String! @join__field(graph: FEED)
+
+  """Attached image or sticker public CDN URL"""
   mediaUrl: String @join__field(graph: FEED)
+
+  """Breakdown of reactions grouped by reaction type"""
   reactions: [ReactionDetail!]! @join__field(graph: FEED)
+
+  """Total aggregated count of reactions on this comment"""
+  likesCount: Int @join__field(graph: FEED)
+
+  """Dominant reaction types with highest counts (e.g. ['LIKE', 'LOVE'])"""
+  topReactions: [String!] @join__field(graph: FEED)
+
+  """Reaction type submitted by the currently viewing user, if any"""
+  viewerReaction: String @join__field(graph: FEED)
+
+  """Users mentioned with @tag inside the comment body"""
   mentionedUsers: [ReactionUser!] @join__field(graph: FEED)
+
+  """Threaded sub-replies directly following this comment"""
+  replies: [Comment!]! @join__field(graph: FEED)
+
+  """Resolved federated author profile"""
   author: UserSearchResponse @join__field(graph: USERS, requires: "userId")
 }
 
@@ -134,7 +292,7 @@ input CommentReactionInput
   @join__type(graph: FEED)
 {
   commentId: ID!
-  userId: ID!
+  userId: ID
   reactionType: String
 }
 
@@ -142,7 +300,6 @@ input CreateEventInput
   @join__type(graph: FEED)
 {
   id: ID
-  userId: ID!
   name: String!
   title: String
   startDate: String!
@@ -163,6 +320,29 @@ input CreateEventInput
   frequency: String
 }
 
+type CreateEventPayload
+  @join__type(graph: FEED)
+{
+  event: Event
+  userErrors: [UserError!]!
+}
+
+input CreateFriendListInput
+  @join__type(graph: USERS)
+{
+  name: String!
+  memberIds: [ID!]
+}
+
+type CreateFriendListPayload
+  @join__type(graph: USERS)
+{
+  success: Boolean!
+  list: CustomFriendList
+  lists: [CustomFriendList!]!
+  message: String
+}
+
 input CreateGroupInput
   @join__type(graph: FEED)
 {
@@ -170,7 +350,14 @@ input CreateGroupInput
   description: String
   privacy: String!
   image: String
-  creatorId: ID!
+  creatorId: ID
+}
+
+type CreateGroupPayload
+  @join__type(graph: FEED)
+{
+  group: Group
+  userErrors: [UserError!]!
 }
 
 input CreateListingInput
@@ -191,13 +378,22 @@ input CreateMarketplaceItemInput
   title: String!
   description: String
   price: Float!
+  currency: String
   locationName: String
   latitude: Float
   longitude: Float
   imageUrl: String
-  ownerId: ID!
+  images: [String!]
+  ownerId: ID
   category: String
   condition: String
+}
+
+type CreateMarketplaceItemPayload
+  @join__type(graph: MARKETPLACE)
+{
+  item: MarketplaceItem
+  userErrors: [UserError!]!
 }
 
 input CreatePageInput
@@ -212,53 +408,172 @@ input CreatePostInput
   @join__type(graph: FEED)
 {
   content: String!
-  authorId: ID!
   media: [PostMediaInput!]!
   isAnonymous: Boolean
   targetId: String
   targetType: String
   visibility: String
   allowedUserIds: [ID!]
-  taggedUsersIds: [ID!]
+  taggedUserIds: [ID!]
   context: PostContextInput
   scheduledPublishTime: Float
+}
+
+type CreatePostPayload
+  @join__type(graph: FEED)
+{
+  post: Post
+  userErrors: [UserError!]!
 }
 
 input CreateStoryInput
   @join__type(graph: FEED)
 {
-  authorId: ID!
   mediaUrl: String!
   mediaType: String!
   text: String
+  interactiveElements: [StoryInteractiveElementInput!]
+  richText: RichTextInput
 }
 
+type CreateStoryPayload
+  @join__type(graph: FEED)
+{
+  story: Story
+  userErrors: [UserError!]!
+}
+
+type CustomFriendList
+  @join__type(graph: USERS)
+{
+  id: ID!
+  name: String!
+  nameKey: String
+  description: String
+  icon: String
+  isSystem: Boolean!
+  memberIds: [ID!]!
+  createdAt: Float!
+}
+
+"""
+Standard machine-readable error codes shared across all federated subgraphs in compliance with docs/error-handling.md
+"""
+enum ErrorCode
+  @join__type(graph: CHAT)
+  @join__type(graph: FEED)
+  @join__type(graph: MARKETPLACE)
+  @join__type(graph: SOCIALGRAPH)
+  @join__type(graph: USERS)
+{
+  """Request validation failed (missing/invalid field or format violation)"""
+  VALIDATION_ERROR @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+
+  """Authentication required or token expired"""
+  UNAUTHORIZED @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+
+  """Insufficient permissions to perform the requested operation"""
+  FORBIDDEN @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+
+  """Target entity or resource could not be found"""
+  NOT_FOUND @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+
+  """Operation conflict (e.g. duplicate request, concurrent modification)"""
+  CONFLICT @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+
+  """Internal server error occurred"""
+  INTERNAL_ERROR @join__enumValue(graph: CHAT) @join__enumValue(graph: FEED) @join__enumValue(graph: MARKETPLACE) @join__enumValue(graph: SOCIALGRAPH) @join__enumValue(graph: USERS)
+}
+
+"""
+Calendar event or meetup entity
+"""
 type Event
   @join__type(graph: FEED, key: "id")
 {
+  """Unique event UUID"""
   id: ID!
+
+  """Event organizer user UUID"""
   userId: ID!
+
+  """Event title or headline"""
   name: String!
+
+  """Event subtitle or secondary title"""
   title: String
+
+  """Start date string (YYYY-MM-DD)"""
   startDate: String!
+
+  """Start time string (HH:mm)"""
   startTime: String
+
+  """End date string (YYYY-MM-DD)"""
   endDate: String
+
+  """End time string (HH:mm)"""
   endTime: String
+
+  """Event format ('ONLINE', 'IN_PERSON')"""
   type: String!
+
+  """Privacy visibility ('PUBLIC', 'PRIVATE', 'FRIENDS')"""
   privacy: String!
+
+  """Detailed event description and agenda"""
   description: String
+
+  """Gallery of event banner image URLs"""
   images: [String!]!
+
+  """City or municipality name"""
   location: String
+
+  """Venue or establishment name"""
   locationName: String
+
+  """Physical street address"""
   address: String
+
+  """Whether guest list is publicly visible"""
   showGuestList: Boolean
+
+  """Co-host organizer names"""
   hosts: [String!]
+
+  """Human-readable date label"""
   date: String
+
+  """Total RSVP responses count"""
   responses: Int
+
+  """Count of attendees marked as going"""
   guestsGoing: Int
+
+  """Count of attendees marked as interested"""
   guestsInterested: Int
+
+  """GPS latitude and longitude coordinates [lat, lon]"""
   coordinates: [Float!]
+
+  """Recurring frequency ('ONCE', 'WEEKLY', 'MONTHLY')"""
   frequency: String
+}
+
+type ExplanationReasonItem
+  @join__type(graph: FEED)
+{
+  title: String!
+  description: String!
+  icon: String!
+}
+
+type FeedbackResult
+  @join__type(graph: FEED)
+{
+  success: Boolean!
+  message: String!
 }
 
 type Feeling
@@ -275,36 +590,99 @@ input FeelingInput
   label: String
 }
 
+type FriendListsPayload
+  @join__type(graph: USERS)
+{
+  success: Boolean!
+  lists: [CustomFriendList!]!
+  message: String
+}
+
+"""Response payload for friend request actions"""
 type FriendRequestResponse
   @join__type(graph: SOCIALGRAPH)
 {
+  """Indicates whether the friendship operation was successful"""
   success: Boolean!
+
+  """Status or informational message"""
   message: String!
 }
 
+"""Categorized friend birthday collections"""
+type FriendsBirthdaysResponse
+  @join__type(graph: SOCIALGRAPH)
+{
+  """Friends celebrating birthdays today"""
+  today: [BirthdayFriend!]!
+
+  """Friends who had birthdays recently"""
+  recent: [BirthdayFriend!]!
+
+  """Friends with upcoming birthdays in near future"""
+  upcoming: [BirthdayFriend!]!
+
+  """All friends grouped by birth calendar month"""
+  monthlyGroups: [MonthlyBirthdayGroup!]!
+}
+
+"""Friend recommendation item with social graph proximity details"""
 type FriendSuggestion
   @join__type(graph: SOCIALGRAPH)
 {
+  """User identifier of the recommended person"""
   userId: ID!
+
+  """Number of mutual friends shared with viewer"""
   mutualFriendsCount: Int!
+
+  """Resolved federated user entity"""
   user: UserSearchResponse
 }
 
+"""
+Facebook Group community entity
+"""
 type Group
   @join__type(graph: FEED, key: "id")
 {
+  """Unique group UUID"""
   id: ID!
+
+  """Group community name"""
   name: String!
+
+  """Group purpose and guidelines description"""
   description: String
+
+  """Privacy setting ('PUBLIC', 'PRIVATE')"""
   privacy: String!
+
+  """Group cover banner image URL"""
   image: String
+
+  """Total active community member count"""
   membersCount: Int
+
+  """Human-readable last activity indicator"""
   lastActive: String
+
+  """Count of new posts published today"""
   newPostsToday: Int
+
+  """Count of new posts published this month"""
   newPostsMonth: Int
+
+  """Count of new members joined this week"""
   newMembersWeek: String
+
+  """Formatted age string of the group (e.g. 'Created 2 years ago')"""
   createdAge: String
+
+  """Viewer's membership role within the group ('ADMIN', 'MODERATOR', 'MEMBER', 'NONE')"""
   role: String
+
+  """Community rules defined for the group"""
   rules: [GroupRule!]
 }
 
@@ -367,6 +745,37 @@ type GroupRule
   orderIndex: Int!
 }
 
+type GroupFile
+  @join__type(graph: FEED)
+{
+  id: ID!
+  groupId: ID!
+  name: String!
+  type: String!
+  url: String
+  size: String
+  author: String
+  createdAt: String
+}
+
+enum MediaType
+  @join__type(graph: FEED)
+{
+  IMAGE
+  VIDEO
+}
+
+type GroupMediaItem
+  @join__type(graph: FEED)
+{
+  id: ID!
+  url: String!
+  thumbUrl: String
+  mediaType: MediaType!
+  createdAt: String
+  postId: ID
+}
+
 input ImageTagInput
   @join__type(graph: FEED)
 {
@@ -386,15 +795,34 @@ type ImageTagType
   user: ReactionUser
 }
 
+"""Conversation thread representation in user inbox"""
 type InboxItem
   @join__type(graph: CHAT)
 {
+  """Conversation UUID identifier"""
   conversationId: ID!
+
+  """Timestamp of the most recent message in thread"""
   lastActivity: Float!
+
+  """Snippet of the last sent message"""
   lastMessageText: String
+
+  """Whether thread has unread messages for the viewer"""
   isUnread: Boolean!
+
+  """Recipient user ID (for 1-on-1 threads)"""
   recipientId: ID
+
+  """Sender of the last message"""
   lastMessageSenderId: ID
+}
+
+input InquireItemInput
+  @join__type(graph: MARKETPLACE)
+{
+  listingId: ID!
+  message: String
 }
 
 input join__ContextArgument {
@@ -411,9 +839,9 @@ scalar join__FieldSet
 scalar join__FieldValue
 
 enum join__Graph {
-  CHAT @join__graph(name: "chat", url: "http://chat-edge-service:8089/graphql")
-  FEED @join__graph(name: "feed", url: "http://feed-edge-service:8084/graphql")
-  MARKETPLACE @join__graph(name: "marketplace", url: "http://marketplace-edge-service:8099/graphql")
+  CHAT @join__graph(name: "chat", url: "http://chat-edge:8089/graphql")
+  FEED @join__graph(name: "feed", url: "http://content-edge:8084/graphql")
+  MARKETPLACE @join__graph(name: "marketplace", url: "http://marketplace-edge:8099/graphql")
   SOCIALGRAPH @join__graph(name: "socialgraph", url: "http://socialgraph-edge:8082/graphql")
   USERS @join__graph(name: "users", url: "http://userservice-edge:8081/graphql")
 }
@@ -480,22 +908,123 @@ input LocationInput
   lon: String
 }
 
+type MarketplaceFeeCalculation
+  @join__type(graph: MARKETPLACE)
+{
+  listingId: ID!
+  fulfillmentType: String!
+  feeAmount: Float!
+  currency: String!
+}
+
+"""
+Classified marketplace product listing with geolocation and seller attribution
+"""
 type MarketplaceItem
   @join__type(graph: MARKETPLACE, key: "id")
 {
+  """Unique listing UUID"""
   id: ID!
+
+  """Product headline title"""
   title: String!
+
+  """Full item description, features, and pickup notes"""
   description: String
+
+  """Asking price in designated currency"""
   price: Float!
+
+  """ISO-4217 3-letter currency code (e.g. USD, EUR, PLN)"""
+  currency: String
+
+  """City, borough, or localized pickup district name"""
   locationName: String
+
+  """Geographic latitude coordinate"""
   latitude: Float
+
+  """Geographic longitude coordinate"""
   longitude: Float
+
+  """Primary showcase image CDN URL"""
   imageUrl: String
+
+  """Array of additional product photo URLs"""
+  images: [String!]
+
+  """User UUID of the seller"""
   ownerId: ID!
+
+  """Listing lifecycle status ('ACTIVE', 'PENDING', 'SOLD', 'ARCHIVED')"""
+  status: String
+
+  """Listing creation timestamp in ISO-8601 format"""
   createdAt: String
+
+  """Calculated distance in kilometers from viewer GPS coordinates"""
   distance: Float
+
+  """Category classification (e.g. 'ELECTRONICS', 'VEHICLES', 'HOME', 'APPAREL')"""
   category: String
+
+  """Item physical condition ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR')"""
   condition: String
+
+  """Whether listing is eligible for sponsored ad boosting"""
+  isPromotable: Boolean
+}
+
+type MarketplaceOffer
+  @join__type(graph: MARKETPLACE)
+{
+  id: ID!
+  listingId: ID!
+  buyerId: ID!
+  sellerId: ID!
+  offeredAmount: Float!
+  counterAmount: Float
+  currency: String!
+  status: String!
+  createdAt: String
+  expiresAt: String
+  respondedAt: String
+}
+
+type MarketplaceSellerRatingSummary
+  @join__type(graph: MARKETPLACE)
+{
+  sellerId: ID!
+  averageRating: Float!
+  totalReviews: Int!
+  topBadges: [String!]
+}
+
+type MarketplaceSellerReview
+  @join__type(graph: MARKETPLACE)
+{
+  id: ID!
+  sellerId: ID!
+  buyerId: ID!
+  listingId: ID
+  rating: Int!
+  comment: String
+  badges: [String!]
+  createdAt: String
+}
+
+"""Friends grouped by birth month"""
+type MonthlyBirthdayGroup
+  @join__type(graph: SOCIALGRAPH)
+{
+  """Month index from 1 to 12"""
+  monthIndex: Int!
+
+  """Localized name of the month"""
+  monthName: String!
+
+  """List of friends having birthdays in this month"""
+  users: [BirthdayFriend!]!
 }
 
 type Mutation
@@ -505,49 +1034,131 @@ type Mutation
   @join__type(graph: SOCIALGRAPH)
   @join__type(graph: USERS)
 {
-  sendChatMessage(input: SendChatMessageInput!): ChatMessage! @join__field(graph: CHAT)
-  markInboxAsRead(userId: ID!, conversationId: ID!): Boolean! @join__field(graph: CHAT)
-  reactToChatMessage(senderId: ID!, conversationId: ID!, messageId: ID!, reactionEmoji: String!, participantIds: [ID!]!): Boolean! @join__field(graph: CHAT)
-  pinChatMessage(conversationId: ID!, messageId: ID!, isPinned: Boolean!, participantIds: [ID!]!): Boolean! @join__field(graph: CHAT)
-  updateChatCustomization(senderId: ID!, conversationId: ID!, themeId: Int, emoji: String, participantIds: [ID!]!): Boolean! @join__field(graph: CHAT)
-  updateChatNickname(senderId: ID!, conversationId: ID!, userId: ID!, nickname: String, participantIds: [ID!]!): Boolean! @join__field(graph: CHAT)
-  leaveChat(userId: ID!, conversationId: ID!): Boolean! @join__field(graph: CHAT)
-  createPost(input: CreatePostInput!): Post! @join__field(graph: FEED)
-  createStory(input: CreateStoryInput!): Story! @join__field(graph: FEED)
-  addComment(input: AddCommentInput!): Comment! @join__field(graph: FEED)
+  """
+  Generate an S3 presigned upload URL for chat attachments.
+  Possible errors: `UNAUTHORIZED`, `VALIDATION_ERROR`
+  """
+  getChatUploadUrl(fileName: String!): PresignedUploadUrlResponse! @join__field(graph: CHAT)
+
+  """
+  Send a chat message with optional reply reference, media attachment, or link preview.
+  Possible errors: `UNAUTHORIZED`, `VALIDATION_ERROR`, `FORBIDDEN`
+  """
+  sendChatMessage(input: SendChatMessageInput!): SendChatMessagePayload! @join__field(graph: CHAT)
+
+  """
+  Mark conversation messages as read and clear unread badge.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  markInboxAsRead(userId: ID, conversationId: ID!): Boolean! @join__field(graph: CHAT)
+
+  """
+  Toggle emoji reaction on specific chat message.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  reactToChatMessage(senderId: ID, conversationId: ID!, messageId: ID!, reactionEmoji: String!, participantIds: [ID!]): Boolean! @join__field(graph: CHAT)
+
+  """
+  Pin or unpin important message at the top of the conversation.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`, `FORBIDDEN`
+  """
+  pinChatMessage(conversationId: ID!, messageId: ID!, isPinned: Boolean!, participantIds: [ID!]): Boolean! @join__field(graph: CHAT)
+
+  """
+  Update chat theme color palette and default quick reaction emoji.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  updateChatCustomization(senderId: ID, conversationId: ID!, themeId: Int, emoji: String, participantIds: [ID!]): Boolean! @join__field(graph: CHAT)
+
+  """
+  Set custom nickname for a participant inside the conversation.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`, `VALIDATION_ERROR`
+  """
+  updateChatNickname(senderId: ID, conversationId: ID!, userId: ID!, nickname: String, participantIds: [ID!]): Boolean! @join__field(graph: CHAT)
+
+  """
+  Leave group conversation.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  leaveChat(userId: ID, conversationId: ID!): Boolean! @join__field(graph: CHAT)
+  voteChatMessagePoll(conversationId: ID!, messageId: ID!, optionIds: [ID!]!): Boolean! @join__field(graph: CHAT)
+  addChatMessagePollOption(conversationId: ID!, messageId: ID!, optionText: String!): Boolean! @join__field(graph: CHAT)
+  createChatMessagePoll(conversationId: ID!, question: String!, options: [String!]!, allowMultiple: Boolean = false, allowAddOption: Boolean = false, clientMessageId: String): SendChatMessagePayload! @join__field(graph: CHAT)
+  createPost(input: CreatePostInput!): CreatePostPayload! @join__field(graph: FEED)
+  createStory(input: CreateStoryInput!): CreateStoryPayload! @join__field(graph: FEED)
+  addComment(input: AddCommentInput!): AddCommentPayload! @join__field(graph: FEED)
   reactToPost(input: PostReactionInput!): Boolean! @join__field(graph: FEED)
-  reactToComment(input: CommentReactionInput!): Boolean! @join__field(graph: FEED)
-  createEvent(input: CreateEventInput!): Event! @join__field(graph: FEED)
-  markStoryAsViewed(storyId: ID!, viewerId: ID!): Boolean! @join__field(graph: FEED)
-  voteOnPoll(postId: ID!, optionId: ID!, userId: ID!): Post! @join__field(graph: FEED)
-  createGroup(input: CreateGroupInput!): Group! @join__field(graph: FEED)
-  joinGroup(groupId: ID!, userId: ID!): Boolean! @join__field(graph: FEED)
-  leaveGroup(groupId: ID!, userId: ID!): Boolean! @join__field(graph: FEED)
-  approveGroupRequest(groupId: ID!, userId: ID!, adminId: ID!): Boolean! @join__field(graph: FEED)
-  rejectGroupRequest(groupId: ID!, userId: ID!, adminId: ID!): Boolean! @join__field(graph: FEED)
-  removeGroupMember(groupId: ID!, userId: ID!, adminId: ID!): Boolean! @join__field(graph: FEED)
-  updateGroupMemberRole(groupId: ID!, userId: ID!, role: GroupRole!, adminId: ID!): Boolean! @join__field(graph: FEED)
+  reactToComment(input: CommentReactionInput!): ReactToCommentPayload! @join__field(graph: FEED)
+  createEvent(input: CreateEventInput!): CreateEventPayload! @join__field(graph: FEED)
+  markStoryAsViewed(storyId: ID!, viewerId: ID): Boolean! @join__field(graph: FEED)
+  voteOnPoll(postId: ID!, optionId: ID!, userId: ID): Post! @join__field(graph: FEED)
+  createGroup(input: CreateGroupInput!): CreateGroupPayload! @join__field(graph: FEED)
+  joinGroup(groupId: ID!, userId: ID): Boolean! @join__field(graph: FEED)
+  leaveGroup(groupId: ID!, userId: ID): Boolean! @join__field(graph: FEED)
+  approveGroupRequest(groupId: ID!, userId: ID!, adminId: ID): Boolean! @join__field(graph: FEED)
+  rejectGroupRequest(groupId: ID!, userId: ID!, adminId: ID): Boolean! @join__field(graph: FEED)
+  removeGroupMember(groupId: ID!, userId: ID!, adminId: ID): Boolean! @join__field(graph: FEED)
+  updateGroupMemberRole(groupId: ID!, userId: ID!, role: GroupRole!, adminId: ID): Boolean! @join__field(graph: FEED)
   createGroupRule(groupId: ID!, title: String!, description: String!): GroupRule! @join__field(graph: FEED)
   updateGroupRulesOrder(groupId: ID!, ruleIds: [ID!]!): Boolean! @join__field(graph: FEED)
   deleteGroupRule(ruleId: ID!): Boolean! @join__field(graph: FEED)
   logGroupActivity(groupId: ID!, text: String!, note: String, actorId: ID!, actorName: String!): GroupActivityLog! @join__field(graph: FEED)
-  createMarketplaceItem(input: CreateMarketplaceItemInput!): MarketplaceItem! @join__field(graph: MARKETPLACE)
-  sendFriendRequest(senderId: ID!, receiverId: ID!): FriendRequestResponse! @join__field(graph: SOCIALGRAPH)
-  acceptFriendRequest(senderId: ID!, receiverId: ID!): FriendRequestResponse! @join__field(graph: SOCIALGRAPH)
-  setUserActive(userId: ID!): Boolean @join__field(graph: USERS)
-  updateProfile(userId: ID!, input: UpdateProfileInput!): UserSearchResponse @join__field(graph: USERS)
+  submitRecommendationFeedback(postId: ID!, feedbackType: RecommendationFeedbackType!, category: String, authorId: String): FeedbackResult! @join__field(graph: FEED)
+  createMarketplaceItem(input: CreateMarketplaceItemInput!): CreateMarketplaceItemPayload! @join__field(graph: MARKETPLACE)
+  updateMarketplaceItemPrice(id: ID!, newPrice: Float!): MarketplaceItem! @join__field(graph: MARKETPLACE)
+  deleteMarketplaceItem(id: ID!): Boolean! @join__field(graph: MARKETPLACE)
+  markMarketplaceItemAsSold(id: ID!): MarketplaceItem! @join__field(graph: MARKETPLACE)
+  saveMarketplaceItem(listingId: ID!): Boolean! @join__field(graph: MARKETPLACE)
+  unsaveMarketplaceItem(listingId: ID!): Boolean! @join__field(graph: MARKETPLACE)
+  submitMarketplaceOffer(input: SubmitOfferInput!): MarketplaceOffer! @join__field(graph: MARKETPLACE)
+  acceptMarketplaceOffer(offerId: ID!): MarketplaceOffer! @join__field(graph: MARKETPLACE)
+  rejectMarketplaceOffer(offerId: ID!): MarketplaceOffer! @join__field(graph: MARKETPLACE)
+  inquireMarketplaceItem(input: InquireItemInput!): Boolean! @join__field(graph: MARKETPLACE)
+  submitSellerReview(input: SubmitSellerReviewInput!): MarketplaceSellerReview! @join__field(graph: MARKETPLACE)
+  recordAdClick(adId: ID!, fbclid: String): Boolean! @join__field(graph: MARKETPLACE)
+  recordAdImpression(adId: ID!): Boolean! @join__field(graph: MARKETPLACE)
+
+  """
+  Dispatch a friend invitation request to target user.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`, `CONFLICT`, `VALIDATION_ERROR`
+  """
+  sendFriendRequest(senderId: ID, receiverId: ID!): FriendRequestResponse! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Accept an incoming friend request and establish bidirectional friendship edge.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`, `CONFLICT`
+  """
+  acceptFriendRequest(senderId: ID!, receiverId: ID, notificationId: ID): FriendRequestResponse! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Reject an incoming friend request and remove the pending request edge.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  rejectFriendRequest(senderId: ID!, receiverId: ID, notificationId: ID): FriendRequestResponse! @join__field(graph: SOCIALGRAPH)
+  setUserActive: Boolean @join__field(graph: USERS)
+  updateProfile(input: UpdateProfileInput!): UpdateProfilePayload! @join__field(graph: USERS)
   translateText(text: String!, targetLanguage: String!): String! @join__field(graph: USERS)
   recordSearch(searchedUserId: ID!, searchingUserId: ID): Boolean @join__field(graph: USERS)
   deleteSearchHistoryItem(searchedUserId: ID!, searchingUserId: ID): Boolean @join__field(graph: USERS)
-  generateTicket(userId: ID!): String! @join__field(graph: USERS)
+  generateTicket: String! @join__field(graph: USERS)
   markNotificationAsRead(id: ID!): Boolean @join__field(graph: USERS)
   createListing(input: CreateListingInput!): Listing @join__field(graph: USERS)
   createPage(input: CreatePageInput!): Page @join__field(graph: USERS)
+  findOrCreateSchoolPage(name: String!, schoolType: String): Page! @join__field(graph: USERS)
   exchangePageToken(pageId: ID!): PageTokenResponse! @join__field(graph: USERS)
   verifyPageAccess(pageId: ID!): AccessVerification! @join__field(graph: USERS)
   clearActivePageToken: ClearSessionResponse! @join__field(graph: USERS)
-  saveVault(userId: ID!, input: SaveVaultInput!): VaultData! @join__field(graph: USERS)
-  updateVaultAttempts(userId: ID!, attempts: Int!): VaultData! @join__field(graph: USERS)
+  saveVault(input: SaveVaultInput!): VaultData! @join__field(graph: USERS)
+  updateVaultAttempts(attempts: Int!): VaultData! @join__field(graph: USERS)
+  getAvatarUploadUrl(fileName: String!, type: String): PresignedUploadUrlResponse! @join__field(graph: USERS)
+  updateUserAvatar(objectKey: String!): UserSearchResponse! @join__field(graph: USERS)
+  updateUserCover(objectKey: String!): UserSearchResponse! @join__field(graph: USERS)
+  revokeToken: Boolean! @join__field(graph: USERS)
+  createFriendList(input: CreateFriendListInput!): CreateFriendListPayload! @join__field(graph: USERS)
+  updateFriendList(input: UpdateFriendListInput!): FriendListsPayload! @join__field(graph: USERS)
+  deleteFriendList(listId: ID!): FriendListsPayload! @join__field(graph: USERS)
+  registerMobileAccount(input: RegisterMobileAccountInput!): RegisterMobileAccountPayload! @join__field(graph: USERS)
+  requestPasswordReset(email: String!): PasswordResetPayload! @join__field(graph: USERS)
 }
 
 type Notification
@@ -568,6 +1179,7 @@ type NotificationUser
   id: ID!
   firstName: String
   lastName: String
+  name: String
   avatarId: String
   avatar: String
 }
@@ -581,6 +1193,7 @@ type Page
   ownerId: ID!
   description: String
   avatarId: String
+  avatar: String
   createdAt: String!
   updatedAt: String
 }
@@ -623,41 +1236,107 @@ type PollOption
 input PollOptionInput
   @join__type(graph: FEED)
 {
-  id: ID!
+  id: ID
   text: String!
-  votes: [ID!]!
+  votes: [ID!]
 }
 
+"""
+Federated timeline post entity supporting rich text, media galleries, reactions, and algorithm context
+"""
 type Post
   @join__type(graph: FEED, key: "id")
   @join__type(graph: USERS, key: "id")
 {
+  """Unique post UUID"""
   id: ID!
+
+  """Author user UUID"""
   authorId: ID! @join__field(graph: FEED) @join__field(graph: USERS, external: true)
+
+  """Destination group UUID if posted within a Facebook Group"""
   groupId: String @join__field(graph: FEED)
+
+  """Target recipient user or page UUID if posted to another profile"""
   targetId: String @join__field(graph: FEED)
+
+  """Target wall context type ('USER', 'PAGE', 'GROUP')"""
   targetType: String @join__field(graph: FEED)
+
+  """Primary textual body of the post with Markdown, hashtags, and mentions"""
   content: String! @join__field(graph: FEED)
+
+  """Human-readable localized publication timestamp (e.g. '3 hours ago')"""
   date: String! @join__field(graph: FEED)
+
+  """Epoch millisecond timestamp of post creation"""
   timestamp: Float! @join__field(graph: FEED)
+
+  """Collection of attached photos, videos, and media items"""
   media: [PostMedia!]! @join__field(graph: FEED)
+
+  """Whether post was authored anonymously in group setting"""
   isAnonymous: Boolean @join__field(graph: FEED)
+
+  """Whether this post represents a birthday celebration or greeting"""
   isBirthday: Boolean @join__field(graph: FEED)
+
+  """Whether post is marked as a featured milestone life event"""
   isLifeEvent: Boolean @join__field(graph: FEED)
+
+  """Category classification of the life milestone"""
   lifeEventCategory: String @join__field(graph: FEED)
+
+  """Detected language ISO code (e.g. 'pl', 'en') from n-gram classification"""
   detectedLanguage: String @join__field(graph: FEED)
+
+  """Breakdown of reactions grouped by reaction type"""
   reactions: [ReactionDetail!]! @join__field(graph: FEED)
+
+  """Total aggregated count of reactions across all emoji types"""
+  reactionsCount: Int @join__field(graph: FEED)
+
+  """List of dominant reaction types with highest counts (e.g. ['LIKE', 'LOVE'])"""
+  topReactions: [String!] @join__field(graph: FEED)
+
+  """Reaction submitted by the authenticated viewer, if any"""
+  viewerReaction: String @join__field(graph: FEED)
+
+  """Whether viewer has reacted positively to this post"""
+  isLiked: Boolean @join__field(graph: FEED)
+
+  """Total count of comments published under this post"""
   commentCount: Int @join__field(graph: FEED)
+
+  """Total count of times this post was shared across timelines"""
   shareCount: Int @join__field(graph: FEED)
+
+  """Audience visibility policy ('PUBLIC', 'FRIENDS', 'ONLY_ME', 'CUSTOM')"""
   visibility: String @join__field(graph: FEED)
+
+  """User UUIDs allowed to view this post when visibility is set to CUSTOM"""
   allowedUserIds: [ID!] @join__field(graph: FEED)
+
+  """Friends explicitly tagged in this post"""
   taggedUsers: [ReactionUser!] @join__field(graph: FEED)
+
+  """Original embedded post when this post is a shared resharing entry"""
   sharedPost: Post @join__field(graph: FEED)
+
+  """Rich post context (feeling, location check-in, interactive poll)"""
   context: PostContext @join__field(graph: FEED)
+
+  """Publication lifecycle status ('PUBLISHED', 'SCHEDULED', 'ARCHIVED')"""
   status: String @join__field(graph: FEED)
+
+  """Scheduled release time in epoch milliseconds"""
   scheduledPublishTime: Float @join__field(graph: FEED)
+
+  """Author role badge within group context ('ADMIN', 'MODERATOR', 'MEMBER')"""
   authorGroupRole: String @join__field(graph: FEED)
-  author: UserSearchResponse @join__field(graph: USERS, requires: "authorId")
+
+  """Resolved federated author profile"""
+  author: UserSearchResponse @join__field(graph: USERS, requires: "authorId isAnonymous")
 }
 
 type PostContext
@@ -666,6 +1345,8 @@ type PostContext
   feeling: Feeling
   location: Location
   poll: Poll
+  isSuggested: Boolean
+  recommendationReason: String
 }
 
 input PostContextInput
@@ -674,6 +1355,19 @@ input PostContextInput
   feeling: FeelingInput
   location: LocationInput
   poll: PollInput
+  isSuggested: Boolean
+  recommendationReason: String
+}
+
+type PostExplanation
+  @join__type(graph: FEED)
+{
+  postId: ID!
+  title: String!
+  subtitle: String!
+  reasons: [ExplanationReasonItem!]!
+  category: String
+  authorId: String
 }
 
 type PostMedia
@@ -698,9 +1392,34 @@ input PostReactionInput
   @join__type(graph: FEED)
 {
   postId: ID!
-  userId: ID!
+  userId: ID
   reactionType: String
   previousReactionType: String
+}
+
+enum PresenceState
+  @join__type(graph: USERS)
+{
+  ONLINE @join__enumValue(graph: USERS)
+  ACTIVE_5M_AGO @join__enumValue(graph: USERS)
+  ACTIVE_10M_AGO @join__enumValue(graph: USERS)
+  ACTIVE_15M_AGO @join__enumValue(graph: USERS)
+  OFFLINE @join__enumValue(graph: USERS)
+}
+
+"""Presigned URL and metadata for uploading chat attachments"""
+type PresignedUploadUrlResponse
+  @join__type(graph: CHAT)
+  @join__type(graph: USERS)
+{
+  """S3 presigned PUT URL"""
+  uploadUrl: String!
+
+  """Object key storage identifier"""
+  objectKey: String!
+
+  """Publicly accessible download URL"""
+  publicUrl: String!
 }
 
 type Query
@@ -710,51 +1429,385 @@ type Query
   @join__type(graph: SOCIALGRAPH)
   @join__type(graph: USERS)
 {
-  getChatWithUser(userId: ID!, conversationId: ID!): ChatWithUserResponse! @join__field(graph: CHAT)
-  getChatMessages(conversationId: ID!): [ChatMessage!]! @join__field(graph: CHAT)
-  getInbox(userId: ID!): [InboxItem!]! @join__field(graph: CHAT)
+  """
+  Retrieve message history and participant settings for a 1-on-1 or group conversation.
+  Possible errors: `NOT_FOUND`, `FORBIDDEN`
+  """
+  getChatWithUser(userId: ID, conversationId: ID!): ChatWithUserResponse! @join__field(graph: CHAT)
+
+  """
+  Fetch paginated messages within given conversation.
+  Possible errors: `NOT_FOUND`, `FORBIDDEN`
+  """
+  getChatMessages(conversationId: ID!, limit: Int = 50, before: String): [ChatMessage!]! @join__field(graph: CHAT)
+
+  """
+  Fetch user inbox list with unread markers and latest message snippets.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getInbox(userId: ID): [InboxItem!]! @join__field(graph: CHAT)
+
+  """
+  Fetch customization settings (theme, emoji, nicknames) for a conversation.
+  Possible errors: `NOT_FOUND`
+  """
   getChatSettings(conversationId: ID!): ChatSettings! @join__field(graph: CHAT)
-  getFeed(currentUserId: ID!, limit: Int, offset: Int, hashtag: String): [Post!]! @join__field(graph: FEED)
-  getActiveStories(currentUserId: ID!): [Story!]! @join__field(graph: FEED)
+
+  """
+  Fetch personalized news feed stream with candidate retrieval, ranking, and hashtag filtering.
+  Possible errors: `UNAUTHORIZED`, `VALIDATION_ERROR`
+  """
+  getFeed(currentUserId: ID, limit: Int, offset: Int, hashtag: String): [Post!]! @join__field(graph: FEED)
+
+  """
+  Fetch vertical video Reels feed.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getReelsFeed(limit: Int, offset: Int): [Post!]! @join__field(graph: FEED)
+
+  """
+  Cursor-based pagination connection for video Reels.
+  Possible errors: `VALIDATION_ERROR`
+  """
+  reels(limit: Int, cursor: String): ReelConnection! @join__field(graph: FEED)
+
+  """
+  Fetch ephemeral 24-hour active stories grouped by author.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getActiveStories(currentUserId: ID): [StoryGroup!]! @join__field(graph: FEED)
+
+  """
+  Retrieve comments for a post.
+  Possible errors: `NOT_FOUND`
+  """
   comments(postId: ID!, limit: Int): [Comment!]! @join__field(graph: FEED)
+
+  """
+  Retrieve reaction details and breakdown for a post.
+  Possible errors: `NOT_FOUND`
+  """
   postReactions(postId: ID!): [ReactionDetail!]! @join__field(graph: FEED)
+
+  """
+  Retrieve event by unique identifier.
+  Possible errors: `NOT_FOUND`
+  """
   getEventById(id: ID!): Event @join__field(graph: FEED)
+
+  """
+  Retrieve paginated events list.
+  Possible errors: `VALIDATION_ERROR`
+  """
   getEvents(limit: Int, offset: Int): [Event!]! @join__field(graph: FEED)
+
+  """
+  Search events by title or keyword.
+  Possible errors: `VALIDATION_ERROR`
+  """
   searchEvents(query: String!): [Event!]! @join__field(graph: FEED)
+
+  """
+  Fetch single post by identifier.
+  Possible errors: `NOT_FOUND`
+  """
   getPostById(postId: ID!): Post @join__field(graph: FEED)
+
+  """
+  Retrieve paginated public groups.
+  Possible errors: `VALIDATION_ERROR`
+  """
   getGroups(limit: Int, offset: Int): [Group!]! @join__field(graph: FEED)
+
+  """
+  Retrieve personalized suggested groups excluding groups already joined by user.
+  """
+  getSuggestedGroups(limit: Int, offset: Int): [Group!]! @join__field(graph: FEED)
+
+  """
+  Retrieve group details by identifier.
+  Possible errors: `NOT_FOUND`
+  """
   getGroupById(id: ID!): Group @join__field(graph: FEED)
-  getUserGroups(userId: ID!): [Group!]! @join__field(graph: FEED)
+
+  """
+  Retrieve all groups joined by a user.
+  Possible errors: `NOT_FOUND`
+  """
+  getUserGroups(userId: ID): [Group!]! @join__field(graph: FEED)
+
+  """
+  Fetch post feed for specific group.
+  Possible errors: `NOT_FOUND`, `FORBIDDEN`
+  """
   getGroupFeed(groupId: ID!, limit: Int, offset: Int): [Post!]! @join__field(graph: FEED)
+
+  """
+  Check membership status of a user in a group.
+  Possible errors: `NOT_FOUND`
+  """
   getGroupMembership(groupId: ID!, userId: ID!): String! @join__field(graph: FEED)
+
+  """
+  Get pending join requests for group administrators.
+  Possible errors: `UNAUTHORIZED`, `FORBIDDEN`
+  """
   getPendingRequests(groupId: ID!): [ID!]! @join__field(graph: FEED)
+
+  """
+  Fetch group members.
+  Possible errors: `NOT_FOUND`
+  """
   getGroupMembers(groupId: ID!, currentUserId: ID): [GroupMember!]! @join__field(graph: FEED)
+
+  """
+  Fetch user media photos and videos with optional album filter.
+  Possible errors: `NOT_FOUND`
+  """
   getUserMedia(userId: ID!, filter: String, albumName: String, limit: Int, offset: Int): UserMediaResponse! @join__field(graph: FEED)
+
+  """
+  Fetch photo albums for a user.
+  Possible errors: `NOT_FOUND`
+  """
   getUserAlbums(userId: ID!): [UserAlbum!]! @join__field(graph: FEED)
+
+  """
+  Fetch scheduled posts for a page.
+  Possible errors: `UNAUTHORIZED`, `FORBIDDEN`
+  """
   getPageScheduledPosts(pageId: ID!): [Post!]! @join__field(graph: FEED)
+
+  """
+  Fetch scheduled posts for author or target.
+  Possible errors: `UNAUTHORIZED`
+  """
   getScheduledPosts(targetType: String, targetId: String, authorId: ID): [Post!]! @join__field(graph: FEED)
+
+  """
+  Fetch analytics and administrative overview for a group.
+  Possible errors: `UNAUTHORIZED`, `FORBIDDEN`
+  """
   getGroupOverview(groupId: ID!): GroupOverview! @join__field(graph: FEED)
+
+  """
+  Fetch group community rules.
+  Possible errors: `NOT_FOUND`
+  """
   getGroupRules(groupId: ID!): [GroupRule!]! @join__field(graph: FEED)
+
+  """
+  Fetch files uploaded to a group.
+  Possible errors: `NOT_FOUND`
+  """
+  getGroupFiles(groupId: ID!): [GroupFile!]! @join__field(graph: FEED)
+
+  """
+  Fetch photos and media items posted within a group, with zero-trust access control.
+  Possible errors: `NOT_FOUND`, `FORBIDDEN`
+  """
+  getGroupMedia(groupId: ID!, mediaType: MediaType): [GroupMediaItem!]! @join__field(graph: FEED)
+
+  """
+  Fetch audit log actions performed in group.
+  Possible errors: `UNAUTHORIZED`, `FORBIDDEN`
+  """
   getGroupActivityLogs(groupId: ID!): [GroupActivityLog!]! @join__field(graph: FEED)
+
+  """
+  Fetch recommendation explanation (Why am I seeing this?).
+  Possible errors: `NOT_FOUND`
+  """
+  getPostExplanation(postId: ID!, userId: ID): PostExplanation @join__field(graph: FEED)
+
+  """
+  Fetch specialized profile photo post.
+  Possible errors: `NOT_FOUND`
+  """
+  getProfilePhotoPost(userId: ID!, kind: String!, src: String): Post @join__field(graph: FEED)
+
+  """
+  Fetch posts authored by a user.
+  Possible errors: `NOT_FOUND`
+  """
+  getUserPosts(userId: ID!, limit: Int, offset: Int): [Post!]! @join__field(graph: FEED)
+
+  """
+  Search and retrieve localized marketplace items within radius.
+  Possible errors: `VALIDATION_ERROR`
+  """
   marketplaceItems(latitude: Float!, longitude: Float!, radiusKm: Float, query: String): [MarketplaceItem!]! @join__field(graph: MARKETPLACE)
-  marketplaceItem(id: ID!): MarketplaceItem @join__field(graph: MARKETPLACE)
-  getBirthdayUsers(currentUserId: ID!): [BirthdayUser!]! @join__field(graph: SOCIALGRAPH)
-  getFriendSuggestions(currentUserId: ID!): [FriendSuggestion!]! @join__field(graph: SOCIALGRAPH)
-  getFriendRequests(currentUserId: ID!): [FriendSuggestion!]! @join__field(graph: SOCIALGRAPH)
-  getFriends(userId: ID!, filterType: String, limit: Int, offset: Int): [UserSearchResponse!]! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Search marketplace listings via search-service Meilisearch index.
+  Possible errors: `VALIDATION_ERROR`
+  """
+  searchMarketplace(query: String!): [MarketplaceItem!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Fetch single listing item by unique ID.
+  Possible errors: `NOT_FOUND`
+  """
+  marketplaceItem(id: ID!, latitude: Float, longitude: Float): MarketplaceItem @join__field(graph: MARKETPLACE)
+
+  """
+  Retrieve listings authored by authenticated seller.
+  Possible errors: `UNAUTHORIZED`
+  """
+  myListings: [MarketplaceItem!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Retrieve bookmarked/saved items for current user.
+  Possible errors: `UNAUTHORIZED`
+  """
+  savedMarketplaceItems: [MarketplaceItem!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Fetch price offers submitted for a specific listing.
+  Possible errors: `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`
+  """
+  listingOffers(listingId: ID!): [MarketplaceOffer!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Retrieve buyer reviews and ratings for a seller.
+  Possible errors: `NOT_FOUND`
+  """
+  sellerReviews(sellerId: ID!): [MarketplaceSellerReview!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Fetch aggregated seller rating score and review distribution.
+  Possible errors: `NOT_FOUND`
+  """
+  sellerRatingSummary(sellerId: ID!): MarketplaceSellerRatingSummary! @join__field(graph: MARKETPLACE)
+
+  """
+  Calculate buyer protection and fulfillment escrow fees.
+  Possible errors: `NOT_FOUND`, `VALIDATION_ERROR`
+  """
+  calculateListingFee(listingId: ID!, fulfillmentType: String!): MarketplaceFeeCalculation! @join__field(graph: MARKETPLACE)
+
+  """Fetch sponsored native ad campaigns."""
+  sponsoredAds(limit: Int): [SponsoredAd!]! @join__field(graph: MARKETPLACE)
+
+  """
+  Fetch upcoming birthdays for friends of the authenticated user.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  getBirthdayUsers(currentUserId: ID): [BirthdayUser!]! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Fetch comprehensive birthdays categorized into today, recent, upcoming, and monthly groups.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getFriendsBirthdays(currentUserId: ID): FriendsBirthdaysResponse! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Fetch friend suggestions based on mutual connections and social graph heuristics.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getFriendSuggestions(currentUserId: ID): [FriendSuggestion!]! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Retrieve pending incoming and outgoing friend requests for the user.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getFriendRequests(currentUserId: ID): [FriendSuggestion!]! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Retrieve list of friends for given user with optional relationship filtering.
+  Possible errors: `NOT_FOUND`, `VALIDATION_ERROR`
+  """
+  getFriends(userId: ID, filterType: String, limit: Int, offset: Int): [UserSearchResponse!]! @join__field(graph: SOCIALGRAPH)
+
+  """
+  Fetch public user profile and social attributes by UUID.
+  Possible errors: `NOT_FOUND`
+  """
   getUserById(userId: ID!): UserSearchResponse @join__field(graph: USERS)
+
+  """Retrieve multiple user profiles by their IDs in a single batch request."""
+  getUsersByIds(userIds: [ID!]!): [UserSearchResponse!]! @join__field(graph: USERS)
+
+  """
+  Search users by name, surname, or username handle.
+  Possible errors: `VALIDATION_ERROR`
+  """
   searchUsers(query: String!, currentUserId: ID): [UserSearchResponse!]! @join__field(graph: USERS)
+
+  """Retrieve real-time online/active statuses for a list of user IDs."""
   getActiveStatuses(userIds: [ID!]!): [UserActiveStatus!]! @join__field(graph: USERS)
+
+  """Detect text language using fast n-gram classifier."""
   detectLanguage(text: String!): String! @join__field(graph: USERS)
-  getSearchHistory(userId: ID): [UserSearchResponse!]! @join__field(graph: USERS)
-  getNotifications(userId: ID!): [Notification!]! @join__field(graph: USERS)
+
+  """
+  Retrieve previous search query history for authenticated user.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getSearchHistory: [UserSearchResponse!]! @join__field(graph: USERS)
+
+  """
+  Fetch notifications inbox for current user.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getNotifications: [Notification!]! @join__field(graph: USERS)
+
+  """
+  Fetch single marketplace listing summary.
+  Possible errors: `NOT_FOUND`
+  """
   getListing(id: ID!): Listing @join__field(graph: USERS)
+
+  """
+  Fetch nearby listings by GPS coordinates.
+  Possible errors: `VALIDATION_ERROR`
+  """
   getNearbyListings(lat: Float!, lon: Float!, radius: Float, query: String): [Listing!]! @join__field(graph: USERS)
+
+  """List public Facebook pages."""
   pages: [Page!]! @join__field(graph: USERS)
+
+  """Search or list school/university pages."""
+  schools(query: String, limit: Int): [Page!]! @join__field(graph: USERS)
+
+  """List popular hobbies with usage counts."""
+  popularHobbies(query: String, limit: Int): [HobbyItem!]! @join__field(graph: USERS)
+
+  """
+  Fetch single Facebook page by ID.
+  Possible errors: `NOT_FOUND`
+  """
   page(id: ID!): Page @join__field(graph: USERS)
+
+  """
+  Resolve Facebook page linked to external website domain.
+  Possible errors: `NOT_FOUND`
+  """
   pageByWebsite(domain: String!): Page @join__field(graph: USERS)
-  userPages(userId: ID!): [Page!]! @join__field(graph: USERS)
-  vault(userId: ID!): VaultData @join__field(graph: USERS)
+
+  """
+  Fetch pages administered by authenticated user.
+  Possible errors: `UNAUTHORIZED`
+  """
+  userPages: [Page!]! @join__field(graph: USERS)
+
+  """
+  Retrieve user end-to-end encrypted backup vault data.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  vault(userId: ID): VaultData @join__field(graph: USERS)
+
+  """
+  Retrieve caller encrypted key vault.
+  Possible errors: `UNAUTHORIZED`, `NOT_FOUND`
+  """
+  myVault: VaultData @join__field(graph: USERS)
+
+  """
+  Fetch user custom audience friend lists.
+  Possible errors: `UNAUTHORIZED`
+  """
+  getFriendLists: [CustomFriendList!]! @join__field(graph: USERS)
 }
 
 type ReactionDetail
@@ -763,6 +1816,7 @@ type ReactionDetail
   reactionType: String!
   userIds: [ID!]!
   users: [ReactionUser!]
+  count: Int!
 }
 
 type ReactionUser
@@ -775,6 +1829,77 @@ type ReactionUser
   avatar: String
 }
 
+enum RecommendationFeedbackType
+  @join__type(graph: FEED)
+{
+  SHOW_MORE @join__enumValue(graph: FEED)
+  SHOW_LESS @join__enumValue(graph: FEED)
+  HIDE_TOPIC @join__enumValue(graph: FEED)
+  HIDE_AUTHOR @join__enumValue(graph: FEED)
+  HIDE_POST @join__enumValue(graph: FEED)
+  NOT_INTERESTED @join__enumValue(graph: FEED)
+}
+
+type Reel
+  @join__type(graph: FEED)
+{
+  id: ID!
+  authorId: ID!
+  videoSrc: String!
+  poster: String
+  previewFrames: [String!]!
+  caption: String!
+  likesCount: Int!
+  isLiked: Boolean!
+  commentsCount: Int!
+  sharesCount: Int!
+  isFollowing: Boolean!
+  music: String!
+}
+
+type ReelConnection
+  @join__type(graph: FEED)
+{
+  items: [Reel!]!
+  nextCursor: String
+}
+
+type RichText
+  @join__type(graph: FEED)
+{
+  text: String!
+  ranges: [RichTextRange!]!
+}
+
+input RichTextInput
+  @join__type(graph: FEED)
+{
+  text: String!
+  ranges: [RichTextRangeInput!]
+}
+
+type RichTextRange
+  @join__type(graph: FEED)
+{
+  offset: Int!
+  length: Int!
+  entityId: ID
+  entityType: String
+  entityName: String
+  entityUrl: String
+}
+
+input RichTextRangeInput
+  @join__type(graph: FEED)
+{
+  offset: Int!
+  length: Int!
+  entityId: ID
+  entityType: String
+  entityName: String
+  entityUrl: String
+}
+
 input SaveVaultInput
   @join__type(graph: USERS)
 {
@@ -783,23 +1908,96 @@ input SaveVaultInput
   failedAttempts: Int
 }
 
+enum AttachmentType
+  @join__type(graph: CHAT)
+{
+  IMAGE
+  AUDIO
+  FILE
+  LINK
+}
+
+"""Structured attachment descriptor for sending media in chat messages"""
+input MessageAttachmentInput
+  @join__type(graph: CHAT)
+{
+  type: AttachmentType!
+  url: String!
+  fileName: String
+  fileSize: Float
+  duration: Int
+  linkUrl: String
+  mediaUrls: [String!]
+}
+
+"""Input payload for sending a chat message"""
 input SendChatMessageInput
   @join__type(graph: CHAT)
 {
-  senderId: ID!
+  """Client-generated UUID for deduplication and optimistic UI reconciliation"""
+  clientMessageId: String
+
+  """Sender ID fallback (defaults to authenticated user)"""
+  senderId: ID
+
+  """Destination conversation identifier"""
   conversationId: ID!
+
+  """Message body text"""
   text: String
+
+  """Reply target message ID"""
   replyToId: String
+
+  """Quoted reply text snippet"""
   replyToText: String
+
+  """Sender ID of message being replied to"""
   replyToSenderId: String
+
+  """Structured attachment descriptor"""
+  attachment: MessageAttachmentInput
+
+  """Attached image URL"""
   imageUrl: String
+
+  """Voice audio URL"""
   audioUrl: String
+
+  """Audio duration in seconds"""
   duration: Int
+
+  """Attached file URL"""
   fileUrl: String
+
+  """Original attachment filename"""
   fileName: String
+
+  """File size in bytes"""
   fileSize: Float
+
+  """Embedded URL for rich link card"""
   linkUrl: String
-  participantIds: [ID!]!
+
+  """Serialized text formatting entities and mentions"""
+  entitiesJson: String
+
+  """List of all participant user IDs in conversation"""
+  participantIds: [ID!]
+
+  """List of image URLs if message contains multiple photos (album / collage)"""
+  mediaUrls: [String!]
+}
+
+"""Result payload of sending a chat message"""
+type SendChatMessagePayload
+  @join__type(graph: CHAT)
+{
+  """Newly dispatched message"""
+  message: ChatMessage
+
+  """List of user validation errors if message could not be sent"""
+  userErrors: [UserError!]!
 }
 
 type SocialLink
@@ -816,6 +2014,22 @@ input SocialLinkInput
   url: String!
 }
 
+type SponsoredAd
+  @join__type(graph: MARKETPLACE)
+{
+  id: ID!
+  campaignId: ID!
+  title: String!
+  description: String
+  price: String
+  imageUrl: String!
+  destinationUrl: String!
+  displayUrl: String!
+  shopName: String!
+  targetingReasonType: String
+  targetingContext: String
+}
+
 type Story
   @join__type(graph: FEED, key: "id")
   @join__type(graph: USERS, key: "id")
@@ -829,7 +2043,101 @@ type Story
   createdAt: String! @join__field(graph: FEED)
   expiresAt: String! @join__field(graph: FEED)
   viewedBy: [ID!] @join__field(graph: FEED)
+  isViewed: Boolean! @join__field(graph: FEED)
+  interactiveElements: [StoryInteractiveElement!] @join__field(graph: FEED)
+  richText: RichText @join__field(graph: FEED)
   author: UserSearchResponse @join__field(graph: USERS, requires: "authorId")
+}
+
+type StoryGroup
+  @join__type(graph: FEED)
+{
+  userId: ID!
+  userName: String!
+  userAvatar: String!
+  hasUnviewedStories: Boolean!
+  stories: [Story!]!
+}
+
+type StoryInteractiveElement
+  @join__type(graph: FEED)
+{
+  id: ID
+  type: String!
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+  rotation: Float
+  scale: Float
+  zIndex: Int
+  userId: ID
+  username: String
+  displayName: String
+  postId: ID
+  url: String
+  title: String
+  pollQuestion: String
+  pollOptions: [String!]
+}
+
+input StoryInteractiveElementInput
+  @join__type(graph: FEED)
+{
+  id: ID
+  type: String!
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+  rotation: Float
+  scale: Float
+  zIndex: Int
+  userId: ID
+  username: String
+  displayName: String
+  postId: ID
+  url: String
+  title: String
+  pollQuestion: String
+  pollOptions: [String!]
+}
+
+input SubmitOfferInput
+  @join__type(graph: MARKETPLACE)
+{
+  listingId: ID!
+  offeredPrice: Float!
+  currency: String
+}
+
+input SubmitSellerReviewInput
+  @join__type(graph: MARKETPLACE)
+{
+  sellerId: ID!
+  listingId: ID
+  rating: Int!
+  comment: String
+  badges: [String!]
+}
+
+input SyncFriendListInput
+  @join__type(graph: USERS)
+{
+  id: ID!
+  name: String!
+  isSystem: Boolean
+  memberIds: [ID!]
+}
+
+input UpdateFriendListInput
+  @join__type(graph: USERS)
+{
+  listId: ID
+  action: String!
+  targetUserId: ID
+  newName: String
+  lists: [SyncFriendListInput!]
 }
 
 input UpdateProfileInput
@@ -854,6 +2162,24 @@ input UpdateProfileInput
   birthDate: String
   pronouns: String
   note: String
+  hobbies: [String!]
+  schoolPageId: ID
+  highSchoolPageId: ID
+}
+
+type HobbyItem
+  @join__type(graph: USERS)
+{
+  id: ID!
+  name: String!
+  count: Int!
+}
+
+type UpdateProfilePayload
+  @join__type(graph: USERS)
+{
+  user: UserSearchResponse
+  userErrors: [UserError!]!
 }
 
 type UserActiveStatus
@@ -861,6 +2187,7 @@ type UserActiveStatus
 {
   userId: ID!
   active: Boolean!
+  state: PresenceState
   lastActiveText: String
   lastActiveTimestamp: Float
 }
@@ -871,6 +2198,23 @@ type UserAlbum
   name: String!
   count: Int!
   coverUrl: String
+}
+
+"""Standard validation or domain user error"""
+type UserError
+  @join__type(graph: CHAT)
+  @join__type(graph: FEED)
+  @join__type(graph: MARKETPLACE)
+  @join__type(graph: USERS)
+{
+  """Path to the invalid input field"""
+  field: [String!]
+
+  """Human readable error explanation"""
+  message: String!
+
+  """Machine readable error code from ErrorCode enum"""
+  code: String!
 }
 
 type UserMediaItem
@@ -895,50 +2239,147 @@ type UserMediaResponse
   hasMore: Boolean!
 }
 
+"""
+Federated user entity containing public profile attributes, biography, social links, and relationship details
+"""
 type UserSearchResponse
   @join__type(graph: SOCIALGRAPH, key: "id")
   @join__type(graph: USERS, key: "id")
 {
+  """Unique UUID of the user account"""
   id: ID!
-  mutualFriendsCount(currentUserId: ID!): Int! @join__field(graph: SOCIALGRAPH)
+
+  """Count of mutual friends between profile user and viewer"""
+  mutualFriendsCount(currentUserId: ID): Int! @join__field(graph: SOCIALGRAPH)
+
+  """Unique handle username (e.g. @janedoe)"""
+  username: String @join__field(graph: USERS)
+
+  """Registered primary email address of user"""
   email: String @join__field(graph: USERS)
+
+  """Given first name"""
   firstName: String @join__field(graph: USERS)
+
+  """Family last name"""
   lastName: String @join__field(graph: USERS)
+
+  """Full formatted display name (FirstName LastName)"""
+  name: String @join__field(graph: USERS)
+
+  """ISO-8601 formatted birth date (YYYY-MM-DD)"""
   birthDate: String @join__field(graph: USERS)
+
+  """Self-described gender identity"""
   gender: String @join__field(graph: USERS)
+
+  """Current city of residence"""
   city: String @join__field(graph: USERS)
+
+  """Geographic location or municipality"""
   location: String @join__field(graph: USERS)
+
+  """Hometown or place of origin"""
   hometown: String @join__field(graph: USERS)
+
+  """Primary workplace occupation or title"""
   work: String @join__field(graph: USERS)
+
+  """Current job title"""
   job: String @join__field(graph: USERS)
+
+  """Current employer organization or company name"""
   company: String @join__field(graph: USERS)
+
+  """Highest educational attainment level"""
   education: String @join__field(graph: USERS)
+
+  """College or university attended"""
   school: String @join__field(graph: USERS)
+
+  """Secondary high school attended"""
   highSchool: String @join__field(graph: USERS)
+
+  """Storage object key of profile avatar picture"""
   avatarId: String @join__field(graph: USERS)
+
+  """Public CDN image URL for profile avatar"""
   avatar: String @join__field(graph: USERS)
+
+  """Storage object key of profile cover banner"""
   coverId: String @join__field(graph: USERS)
+
+  """Public CDN image URL for profile cover banner"""
   cover: String @join__field(graph: USERS)
+
+  """Short bio tagline or profile status statement"""
   bio: String @join__field(graph: USERS)
+
+  """Spoken languages and linguistic proficiencies"""
   languages: [String!] @join__field(graph: USERS)
+
+  """Contact telephone number"""
   phone: String @join__field(graph: USERS)
+
+  """Personal or professional website URL"""
   website: String @join__field(graph: USERS)
+
+  """Preferred personal pronouns (e.g. they/them, she/her)"""
   pronouns: String @join__field(graph: USERS)
+
+  """Civil or romantic relationship status (e.g. Single, In a relationship)"""
   relationshipStatus: String @join__field(graph: USERS)
+
+  """Date when the current relationship began"""
   relationshipSince: String @join__field(graph: USERS)
+
+  """Display name of linked romantic partner"""
   partnerName: String @join__field(graph: USERS)
+
+  """Public avatar URL of romantic partner"""
   partnerAvatar: String @join__field(graph: USERS)
+
+  """Extended multi-paragraph biography details"""
   bioDetails: String @join__field(graph: USERS)
+
+  """Phonetic spelling or pronunciation guide for user's name"""
   namePronunciation: String @join__field(graph: USERS)
+
+  """Alternative aliases, previous surnames, or maiden names"""
   otherNames: [String!] @join__field(graph: USERS)
+
+  """Collection of favorite memorable quotations"""
   favoriteQuotes: [String!] @join__field(graph: USERS)
+
+  """Milestone life events (graduations, career moves, engagements)"""
   lifeEvents: [LifeEvent!] @join__field(graph: USERS)
+
+  """External connected social media and portfolio profiles"""
   socialLinks: [SocialLink!] @join__field(graph: USERS)
+
+  """Whether this user exists in viewer's recent search history"""
   inHistory: Boolean @join__field(graph: USERS)
+
+  """Number of unviewed posts published since viewer's last visit"""
   newPostsCount: Int @join__field(graph: USERS)
+
+  """Account registration timestamp in ISO-8601 format"""
   createdAt: String @join__field(graph: USERS)
+
+  """Last profile modification timestamp in ISO-8601 format"""
   updatedAt: String @join__field(graph: USERS)
+
+  """Private personal notes authored by the viewer about this user"""
   note: String @join__field(graph: USERS)
+
+  """User selected hobbies"""
+  hobbies: [String!] @join__field(graph: USERS)
+
+  """Linked Page ID for university/college"""
+  schoolPageId: ID @join__field(graph: USERS)
+
+  """Linked Page ID for high school"""
+  highSchoolPageId: ID @join__field(graph: USERS)
 }
 
 type VaultData
@@ -949,4 +2390,29 @@ type VaultData
   encryptedHistory: String
   failedAttempts: Int
   lastUpdated: String
+}
+
+input RegisterMobileAccountInput
+  @join__type(graph: USERS)
+{
+  firstName: String!
+  lastName: String!
+  username: String!
+  email: String!
+  password: String!
+}
+
+type RegisterMobileAccountPayload
+  @join__type(graph: USERS)
+{
+  success: Boolean!
+  message: String!
+  emailVerificationRequired: Boolean!
+}
+
+type PasswordResetPayload
+  @join__type(graph: USERS)
+{
+  success: Boolean!
+  message: String!
 }

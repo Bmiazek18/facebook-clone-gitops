@@ -4,14 +4,19 @@ supergraph:
   introspection: "${env.APOLLO_INTROSPECTION:-false}"
 
 cors:
-  allow_any_origin: "${env.APOLLO_CORS_ALLOW_ALL:-false}"
-  origins:
-    - "https://lab-bm.com"
-    - "https://www.lab-bm.com"
-    - "http://localhost:3000"
-    - "http://localhost:8080"
-    - "https://facebook-clone.local"
   allow_credentials: true
+  policies:
+    - origins:
+        - "https://studio.apollographql.com"
+        - "https://sandbox.embed.apollographql.com"
+        - "https://embed.apollographql.com"
+        - "http://localhost:8090"
+        - "http://127.0.0.1:8090"
+        - "http://localhost:4000"
+        - "http://127.0.0.1:4000"
+        - "http://localhost:3000"
+        - "http://localhost:8080"
+        - "https://facebook-clone.local"
 
 sandbox:
   enabled: "${env.APOLLO_SANDBOX_ENABLED:-false}"
@@ -22,19 +27,31 @@ homepage:
 include_subgraph_errors:
   all: "${env.APOLLO_INCLUDE_SUBGRAPH_ERRORS:-false}"
 
-
-
 health_check:
   listen: 0.0.0.0:8088
   path: /health
 
+apq:
+  router:
+    cache:
+      in_memory:
+        limit: 4096
+
+plugins:
+  custom.jwt_auth:
+    jwks_url: "${env.KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/facebook/protocol/openid-connect/certs}"
+    issuer: "${env.KEYCLOAK_ISSUER:-https://lab-bm.com/realms/facebook}"
+    redis_url: "${env.REDIS_URL:-redis://redis:6379}"
 
 headers:
   all:
     request:
       operations:
-        - propagate:
-            named: "Authorization"
+        - remove:
+            named: "x-user-id"
+        - insert:
+            name: "x-user-id"
+            from_context: "verified_user_id"
         - propagate:
             named: "traceparent"
         - propagate:
@@ -45,27 +62,20 @@ headers:
             named: "x-request-id"
         - propagate:
             named: "x-correlation-id"
+        - propagate:
+            named: "x-load-test"
+        - propagate:
+            named: "x-graphql-operation-name"
+        - propagate:
+            named: "x-play-integrity-token"
 
 rhai:
   scripts: "/dist/config"
   main: "main.rhai"
 
 telemetry:
-  instrumentation:
-    spans:
-      router:
-        attributes:
-          http.route: true
-      subgraph:
-        all:
-          attributes:
-            http.route: true
   exporters:
     tracing:
       otlp:
         enabled: true
         endpoint: "${env.OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}"
-
-
-
-

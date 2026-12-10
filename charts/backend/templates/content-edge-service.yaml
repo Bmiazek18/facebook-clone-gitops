@@ -3,34 +3,44 @@ kind: Deployment
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: feed-edge-service
+  name: content-edge-service
   labels:
-    app: feed-edge-service
+    app: content-edge-service
     tier: edge
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: feed-edge-service
+      app: content-edge-service
   template:
     metadata:
       labels:
-        app: feed-edge-service
+        app: content-edge-service
         tier: edge
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8084"
     spec:
-      serviceAccountName: feed-edge-service-sa
+      serviceAccountName: content-edge-service-sa
       containers:
-        - name: feed-edge-service
-          image: "{{ .Values.images.feedEdgeService.repository }}:{{ .Values.images.feedEdgeService.tag }}"
+        - name: content-edge-service
+          image: "{{ .Values.images.contentEdgeService.repository }}:{{ .Values.images.contentEdgeService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
               containerPort: 8084
           env:
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATA_REDIS_HOST
+            - name: SPRING_DATA_REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATA_REDIS_PORT
             - name: FEED_SERVICE_GRPC_ADDRESS
               valueFrom:
                 configMapKeyRef:
@@ -51,6 +61,11 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: SOCIAL_GRAPH_SERVICE_GRPC_ADDRESS
+            - name: MARKETPLACE_SERVICE_GRPC_ADDRESS
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: MARKETPLACE_SERVICE_GRPC_ADDRESS
             - name: GROUPS_SERVICE_GRPC_ADDRESS
               value: "dns:///groups-service:9098"
             - name: VAULT_URI
@@ -58,7 +73,6 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: VAULT_URI
-
             - name: SENTRY_DSN
               valueFrom:
                 secretKeyRef:
@@ -103,10 +117,10 @@ kind: Service
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: feed-edge-service
+  name: content-edge-service
 spec:
   selector:
-    app: feed-edge-service
+    app: content-edge-service
   ports:
     - name: http
       port: 8084
@@ -117,12 +131,11 @@ kind: Service
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-  name: feed-edge
+  name: content-edge
 spec:
   selector:
-    app: feed-edge-service
+    app: content-edge-service
   ports:
     - name: http
       port: 8084
       targetPort: http
-

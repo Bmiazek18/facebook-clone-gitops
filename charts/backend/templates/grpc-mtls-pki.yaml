@@ -49,7 +49,7 @@ spec:
     secretName: grpc-root-ca-secret
 ---
 # 4. Dual Client/Server Certificates for all gRPC microservices
-{{- $grpcServices := list "userservice" "userservice-edge" "socialgraph-service" "socialgraph-edge" "search-service" "video-abr-service" "feedservice" "feed-edge-service" "chat-service" "chat-edge-service" "marketplace-service" "marketplace-edge-service" "groups-service" "notificationservice" "recommend-service" "analytics-service" "meta-ai-service" }}
+{{- $grpcServices := list "userservice" "userservice-edge" "socialgraph-service" "search-service" "video-abr-service" "feedservice" "content-edge-service" "chat-service" "communication-edge-service" "marketplace-service" "groups-service" "notificationservice" "recommend-service" "analytics-service" "meta-ai-service" }}
 {{- range $grpcServices }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
