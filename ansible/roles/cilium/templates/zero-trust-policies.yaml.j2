@@ -148,6 +148,10 @@ spec:
         - matchName: "api.openai.com"
         - matchPattern: "*.huggingface.co"
         - matchPattern: "*.hf.space"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
 {% if cilium_mutual_auth_enabled | bool %}
 
 ---
@@ -175,8 +179,34 @@ spec:
         - ports:
             - port: "8088"
               protocol: TCP
-{% endif %}
+
+---
+# 6. Zero-Trust Mutual Authentication (SPIFFE mTLS) for Internal Backend gRPC (9090)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-grpc-spiffe-mtls
+  namespace: apps
+spec:
+  endpointSelector:
+    matchLabels:
+      tier: backend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            tier: backend
+        - matchLabels:
+            app: edge-gateway
+        - matchLabels:
+            app: user-edge-service
+        - matchLabels:
+            app: content-edge-service
+        - matchLabels:
+            app: communication-edge-service
+      authentication:
+        mode: "required"
       toPorts:
         - ports:
-            - port: "443"
+            - port: "9090"
               protocol: TCP
+{% endif %}

@@ -1,0 +1,128 @@
+# ==============================================================================
+# cert-manager Internal gRPC mTLS Certificate Chain (namespace: apps)
+# Generates and automatically rotates `Secret/grpc-mtls-certs` containing:
+#   - ca.crt
+#   - tls.crt
+#   - tls.key (PKCS#8, required by Netty / grpc-spring-boot-starter)
+#
+# Mount in each edge/backend Deployment (when SPRING_PROFILES_ACTIVE=prod):
+#   volumes:
+#     - name: grpc-mtls-certs
+#       secret:
+#         secretName: grpc-mtls-certs
+#   volumeMounts:
+#     - name: grpc-mtls-certs
+#       mountPath: /etc/tls/grpc
+#       readOnly: true
+# ==============================================================================
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grpc-selfsigned-issuer
+  namespace: apps
+  labels:
+    app.kubernetes.io/part-of: facebook-clone
+    app.kubernetes.io/component: grpc-mtls
+spec:
+  selfSigned: {}
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grpc-internal-ca
+  namespace: apps
+  labels:
+    app.kubernetes.io/part-of: facebook-clone
+    app.kubernetes.io/component: grpc-mtls
+spec:
+  isCA: true
+  commonName: facebook-clone-grpc-ca
+  secretName: grpc-internal-ca-secret
+  duration: 87600h # 10 years
+  renewBefore: 8760h # 1 year
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: grpc-selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io
+
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grpc-ca-issuer
+  namespace: apps
+  labels:
+    app.kubernetes.io/part-of: facebook-clone
+    app.kubernetes.io/component: grpc-mtls
+spec:
+  ca:
+    secretName: grpc-internal-ca-secret
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grpc-mtls-certs
+  namespace: apps
+  labels:
+    app.kubernetes.io/part-of: facebook-clone
+    app.kubernetes.io/component: grpc-mtls
+spec:
+  secretName: grpc-mtls-certs
+  duration: 2160h # 90 days
+  renewBefore: 360h # 15 days
+  subject:
+    organizations:
+      - Internal
+  commonName: internal-grpc.apps.svc.cluster.local
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    encoding: PKCS8
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+    - client auth
+  dnsNames:
+    - localhost
+    - "*.apps.svc.cluster.local"
+    - user-service
+    - user-service.apps.svc.cluster.local
+    - feed-service
+    - feed-service.apps.svc.cluster.local
+    - chat-service
+    - chat-service.apps.svc.cluster.local
+    - notification-service
+    - notification-service.apps.svc.cluster.local
+    - search-service
+    - search-service.apps.svc.cluster.local
+    - marketplace-service
+    - marketplace-service.apps.svc.cluster.local
+    - groups-service
+    - groups-service.apps.svc.cluster.local
+    - socialgraph-service
+    - socialgraph-service.apps.svc.cluster.local
+    - social-graph-service
+    - social-graph-service.apps.svc.cluster.local
+    - analytics-service
+    - analytics-service.apps.svc.cluster.local
+    - user-edge-service
+    - user-edge-service.apps.svc.cluster.local
+    - content-edge-service
+    - content-edge-service.apps.svc.cluster.local
+    - communication-edge-service
+    - communication-edge-service.apps.svc.cluster.local
+  ipAddresses:
+    - "127.0.0.1"
+  issuerRef:
+    name: grpc-ca-issuer
+    kind: Issuer
+    group: cert-manager.io
