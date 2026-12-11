@@ -19,8 +19,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Pod {{ $labels.pod }} w namespace {{ $labels.namespace }} restartuje się zbyt często (CrashLoopBackOff)"
-              description: "Kontener {{ $labels.container }} doświadczył restartów ze wskaźnikiem {{ $value }} restartów/sek."
+              summary: "Pod {{ "{{ $labels.pod }}" }} w namespace {{ "{{ $labels.namespace }}" }} restartuje się zbyt często (CrashLoopBackOff)"
+              description: "Kontener {{ "{{ $labels.container }}" }} doświadczył restartów ze wskaźnikiem {{ "{{ $value }}" }} restartów/sek."
 
           - alert: ContainerOomKilled
             expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} > 0
@@ -28,7 +28,7 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Kontener {{ $labels.container }} w podzie {{ $labels.pod }} został zabity przez brak pamięci RAM (OOMKilled)"
+              summary: "Kontener {{ "{{ $labels.container }}" }} w podzie {{ "{{ $labels.pod }}" }} został zabity przez brak pamięci RAM (OOMKilled)"
               description: "Proces przekroczył limit pamięci podany w specyfikacji K8s i został ubity przez kernel."
 
           - alert: PodHighMemory
@@ -37,8 +37,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Kontener {{ $labels.container }} zbliża się do limitu RAM (> 90%)"
-              description: "Aktualne zużycie pamięci to {{ $value | humanizePercentage }} limitu kontenera."
+              summary: "Kontener {{ "{{ $labels.container }}" }} zbliża się do limitu RAM (> 90%)"
+              description: "Aktualne zużycie pamięci to {{ "{{ $value | humanizePercentage }}" }} limitu kontenera."
 
           - alert: KubePodNotReady
             expr: sum by (namespace, pod) (kube_pod_status_phase{phase="Running"} == 1) * on(namespace, pod) (kube_pod_status_ready{condition="true"} == 0) == 1
@@ -46,7 +46,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Pod {{ $labels.pod }} w namespace {{ $labels.namespace }} nie przechodzi sondy readinessProbe (> 5 min)"
+              summary: "Pod {{ "{{ $labels.pod }}" }} w namespace {{ "{{ $labels.namespace }}" }} nie przechodzi sondy readinessProbe (> 5 min)"
               description: "Pod jest uruchomiony, ale nie jest oznaczony jako Ready. Ruch nie jest kierowany do tego poda."
 
           - alert: ProbeFailedContinuously
@@ -55,8 +55,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Częste niepowodzenia sond zdrowia (Liveness/Readiness) w podzie {{ $labels.pod }}"
-              description: "Sonda zdrowia w kontenerze {{ $labels.container }} regularnie zawodzi (rate > 50% w ostatnich 5m)."
+              summary: "Częste niepowodzenia sond zdrowia (Liveness/Readiness) w podzie {{ "{{ $labels.pod }}" }}"
+              description: "Sonda zdrowia w kontenerze {{ "{{ $labels.container }}" }} regularnie zawodzi (rate > 50% w ostatnich 5m)."
 
       - name: database-and-storage-alerts
         rules:
@@ -67,7 +67,7 @@ data:
               severity: critical
             annotations:
               summary: "Pojemność dysku PVC dla bazy danych poniżej 15%"
-              description: "Wolumen {{ $labels.persistentvolumeclaim }} ma mniej niż 15% wolnego miejsca. Wymagane zwiększenie PVC."
+              description: "Wolumen {{ "{{ $labels.persistentvolumeclaim }}" }} ma mniej niż 15% wolnego miejsca. Wymagane zwiększenie PVC."
 
           - alert: DatabaseDown
             expr: probe_success == 0 or up{job=~".*postgres.*|.*redis.*|.*clickhouse.*"} == 0
@@ -75,7 +75,7 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Instancja bazy danych {{ $labels.instance }} jest niedostępna"
+              summary: "Instancja bazy danych {{ "{{ $labels.instance }}" }} jest niedostępna"
               description: "Brak pomyślnej odpowiedzi z bazy danych przez ponad 2 minuty."
 
       - name: application-performance-alerts
@@ -86,8 +86,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Wysoki odsetek błędów HTTP 5xx w serwisie {{ $labels.app }} (> 5%)"
-              description: "Odsetek błędów wewnętrznych wynosi {{ $value | humanizePercentage }}."
+              summary: "Wysoki odsetek błędów HTTP 5xx w serwisie {{ "{{ $labels.app }}" }} (> 5%)"
+              description: "Odsetek błędów wewnętrznych wynosi {{ "{{ $value | humanizePercentage }}" }}."
 
           - alert: HighDatabaseConnectionPoolSaturation
             expr: (hikaricp_connections_active / hikaricp_connections_max) > 0.85
@@ -95,5 +95,5 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Pula połączeń HikariCP w {{ $labels.application }} bliska wyczerpania (> 85%)"
-              description: "Aktywne połączenia bazy danych stanowią {{ $value | humanizePercentage }} puli."
+              summary: "Pula połączeń HikariCP w {{ "{{ $labels.application }}" }} bliska wyczerpania (> 85%)"
+              description: "Aktywne połączenia bazy danych stanowią {{ "{{ $value | humanizePercentage }}" }} puli."
