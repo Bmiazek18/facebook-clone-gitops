@@ -31,7 +31,7 @@ spec:
       {{- if .Values.postgresMtls.enabled }}
       initContainers:
         - name: init-postgres-certs
-          image: postgres:17-alpine
+          image: frapsoft/openssl:latest
           securityContext:
             runAsUser: 10001
             runAsGroup: 10001
@@ -99,7 +99,7 @@ spec:
       volumes:
         - name: db-certs-src
           secret:
-            secretName: userservice-postgres-client-tls
+            secretName: user-service-db-client-cert
         - name: db-certs
           emptyDir: {}
       {{- end }}
