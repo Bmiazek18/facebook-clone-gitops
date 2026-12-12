@@ -49,7 +49,7 @@ spec:
             - name: ENABLE_DEBEZIUM_SCRIPTING
               value: "true"
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseG1GC -Xms64m -Xmx256m"
+              value: "-XX:+UseSerialGC -Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss256k"
           resources:
             requests:
               cpu: 100m

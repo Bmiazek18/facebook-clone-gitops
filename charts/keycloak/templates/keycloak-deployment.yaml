@@ -72,7 +72,7 @@ spec:
             - name: KC_LOG_LEVEL
               value: "INFO,org.keycloak.cookie:ERROR"
             - name: JAVA_OPTS_KC_HEAP
-              value: "-Xms64m -Xmx256m -XX:+UseG1GC"
+              value: "-XX:+UseSerialGC -Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss256k"
 
             # Facebook login secret for device token cookie SPI
             - name: FACEBOOK_LOGIN_SECRET

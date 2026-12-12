@@ -158,7 +158,7 @@ spec:
                   name: backend-runtime-config
                   key: CLAMAV_PORT
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+UseG1GC -Xms64m -Xmx256m -Duser.dir=/tmp"
+              value: "-XX:+UseSerialGC -Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss256k -Duser.dir=/tmp"
           volumeMounts:
             - name: tmp-dir
               mountPath: /tmp
