@@ -23,6 +23,8 @@ spec:
         prometheus.io/port: "8084"
     spec:
       serviceAccountName: content-edge-service-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: content-edge-service
           image: "{{ .Values.images.contentEdgeService.repository }}:{{ .Values.images.contentEdgeService.tag }}"
