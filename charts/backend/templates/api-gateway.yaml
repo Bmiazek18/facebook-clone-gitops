@@ -2,367 +2,316 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
-    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-wave: "4"
   name: api-gateway-config
   namespace: {{ .Release.Namespace | default "apps" }}
+  labels:
+    app: api-gateway
+    tier: gateway
 data:
   nginx.conf: |
+    worker_processes auto;
+
     events {
-        worker_connections 1024;
+        worker_connections 2048;
+        multi_accept on;
     }
 
     http {
         include /etc/nginx/mime.types;
         default_type application/octet-stream;
-        
         server_tokens off;
+
         sendfile on;
         tcp_nopush on;
         tcp_nodelay on;
         keepalive_timeout 65;
-        types_hash_max_size 2048;
-        client_max_body_size 100M;
+        client_max_body_size 2m;
 
         gzip on;
         gzip_vary on;
         gzip_proxied any;
         gzip_comp_level 5;
         gzip_min_length 1024;
-        gzip_types application/json text/plain application/xml application/javascript text/css;
+        gzip_types text/plain text/css application/json application/javascript application/xml image/svg+xml;
 
-        # Cloudflare Real IP restoration
+        # Kubernetes production resolver. Upstream Service DNS answers are refreshed;
+        # Nginx >= 1.27.3 is required for OSS upstream server 'resolve'.
+        resolver kube-dns.kube-system.svc.cluster.local valid=5s ipv6=off;
+        resolver_timeout 3s;
+
+        # K3s default Pod CIDR. Restrict Nginx ingress to cloudflared using a
+        # NetworkPolicy; change this CIDR if the cluster uses a different Pod range.
+        set_real_ip_from 10.42.0.0/16;
         real_ip_header CF-Connecting-IP;
-        set_real_ip_from 173.245.48.0/20;
-        set_real_ip_from 103.21.244.0/22;
-        set_real_ip_from 103.22.200.0/22;
-        set_real_ip_from 103.31.4.0/22;
-        set_real_ip_from 141.101.64.0/18;
-        set_real_ip_from 108.162.192.0/18;
-        set_real_ip_from 190.93.240.0/20;
-        set_real_ip_from 188.114.96.0/20;
-        set_real_ip_from 197.234.240.0/22;
-        set_real_ip_from 198.41.128.0/17;
-        set_real_ip_from 162.158.0.0/15;
-        set_real_ip_from 104.16.0.0/13;
-        set_real_ip_from 104.24.0.0/14;
-        set_real_ip_from 172.64.0.0/13;
-        set_real_ip_from 131.0.72.0/22;
-        set_real_ip_from 10.0.0.0/8;
-        set_real_ip_from 172.16.0.0/12;
-        set_real_ip_from 192.168.0.0/16;
-        set_real_ip_from 127.0.0.1/32;
         real_ip_recursive on;
 
-        resolver kube-dns.kube-system.svc.cluster.local valid=10s;
-
-        upstream user-service-upstream {
-            server userservice:8081;
-            keepalive 32;
+        map $http_origin $tus_cors_origin {
+            default "";
+            "https://lab-bm.com" $http_origin;
+        }
+        map $http_origin $tus_origin_allowed {
+            default 0;
+            "" 1;
+            "https://lab-bm.com" 1;
+        }
+        map $http_authorization $graphql_auth_uri {
+            default /_internal/graphql-bff-auth;
+            ~*^Bearer\s+ /_internal/graphql-bearer;
+        }
+        map $http_upgrade $connection_upgrade {
+            default upgrade;
+            "" "";
         }
 
-        upstream chat-service-upstream {
-            server chat-service:8087;
+        upstream nuxt_bff {
+            zone nuxt_bff 64k;
+            server facebook-frontend-svc.apps.svc.cluster.local:3000 resolve max_fails=3 fail_timeout=10s;
+            keepalive 64;
+        }
+        upstream apollo_router {
+            zone apollo_router 64k;
+            server apollo-router.apps.svc.cluster.local:4000 resolve max_fails=3 fail_timeout=10s;
+            keepalive 64;
+        }
+        upstream kong_gateway {
+            zone kong_gateway 64k;
+            server kong-gateway.apps.svc.cluster.local:8000 resolve max_fails=3 fail_timeout=10s;
+            keepalive 64;
+        }
+        upstream tusd_uploader {
+            zone tusd_uploader 64k;
+            server tusd.apps.svc.cluster.local:1080 resolve max_fails=3 fail_timeout=10s;
             keepalive 32;
         }
-
-        upstream notification-service-upstream {
-            server notificationservice:8083;
-            keepalive 32;
-        }
-
-        upstream search-service-upstream {
-            server search-service:8088;
-            keepalive 32;
-        }
-
-        upstream marketplace-service-upstream {
-            server marketplace-service:8090;
-            keepalive 32;
-        }
-
-        upstream analytics-service-upstream {
-            server analytics-service:8095;
-            keepalive 32;
-        }
-
-        upstream linkguard-service-upstream {
-            server linkguard-service:8086;
-            keepalive 32;
-        }
-
-        upstream meta-ai-service-upstream {
-            server meta-ai-service:8000;
-            keepalive 32;
-        }
-
-        upstream feed-service-upstream {
-            server feedservice:8086;
-            keepalive 32;
-        }
-
-        upstream apollo-router-upstream {
-            server apollo-router:4000;
-            keepalive 32;
-        }
-
-        upstream otel-collector-upstream {
-            server otel-collector:4318;
-            keepalive 32;
-        }
-
-        upstream tusd-service-upstream {
-            server tusd:1080;
-            keepalive 32;
-        }
-
-        upstream video-abr-service-upstream {
-            server video-abr-service:8085;
-            keepalive 32;
-        }
-
         upstream swagger-ui-upstream {
-            server swagger-ui:80;
-            keepalive 32;
+            zone swagger_ui 32k;
+            server swagger-ui.apps.svc.cluster.local:8080 resolve max_fails=3 fail_timeout=10s;
         }
-
         upstream hubble-ui-upstream {
-            server hubble-ui.kube-system.svc.cluster.local:80;
-            keepalive 32;
+            zone hubble_ui 32k;
+            server hubble-ui.kube-system.svc.cluster.local:80 resolve max_fails=3 fail_timeout=10s;
         }
 
-        {{- if .Values.keyTransparency.enabled }}
-        upstream key-transparency-auditor-upstream {
-            server key-transparency-auditor:8092;
-            keepalive 8;
-        }
-        upstream key-transparency-witness-upstream {
-            server key-transparency-witness:8093;
-            keepalive 8;
-        }
-        {{- end }}
-
+        # Main browser origin: Nuxt BFF handles pages and same-origin /graphql.
         server {
             listen 8080;
-            server_name _;
+            server_name lab-bm.com www.lab-bm.com;
+            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options DENY always;
 
-            proxy_http_version 1.1;
-            proxy_set_header Connection "";
-            proxy_set_header Host $http_host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            # Proxy response buffering & large header resilience
-            proxy_buffer_size 128k;
-            proxy_buffers 4 256k;
-            proxy_busy_buffers_size 256k;
-
-            location /healthz {
-                return 200 'OK';
-                add_header Content-Type text/plain;
+            location = /_internal/tus-auth {
+                internal;
+                proxy_pass http://nuxt_bff/api/upload/authorize;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Cookie $http_cookie;
+                proxy_set_header Authorization $http_authorization;
+                proxy_set_header X-Original-URI $request_uri;
             }
-
-            # Safe WAF/Edge Sinkhole for Hurl synthetic probes (never hits backend)
-            location = /__waf-sinkhole {
-                access_log off;
-                add_header Content-Type text/plain;
-                return 200 'SINKHOLE_OK';
-            }
-
-            {{- if .Values.keyTransparency.enabled }}
-            # Only expose read-only verification endpoints. Signing keys remain server-side.
-            location = /key-transparency/auditor/v1/public-key { return 404; }
-            location = /key-transparency/witness/v1/public-key { return 404; }
-            location /key-transparency/auditor/ {
-                limit_except GET { deny all; }
-                proxy_pass http://key-transparency-auditor-upstream/;
-            }
-            location /key-transparency/witness/ {
-                limit_except GET { deny all; }
-                proxy_pass http://key-transparency-witness-upstream/;
-            }
-            {{- end }}
-
-            # GraphQL Federation Supergraph
-            location /graphql {
-                proxy_pass http://apollo-router-upstream;
-            }
-
-            # OpenTelemetry OTLP Ingestion for Browser RUM & Clients
-            location /v1/traces {
-                proxy_pass http://otel-collector-upstream/v1/traces;
+            location /files/ {
+                if ($tus_origin_allowed = 0) { return 403; }
+                if ($request_method = OPTIONS) {
+                    add_header Access-Control-Allow-Origin $tus_cors_origin always;
+                    add_header Access-Control-Allow-Credentials "true" always;
+                    add_header Access-Control-Max-Age 3600 always;
+                    add_header Access-Control-Allow-Methods "POST, GET, HEAD, PATCH, DELETE, OPTIONS" always;
+                    add_header Access-Control-Allow-Headers "Authorization, Content-Type, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, Upload-Concat, Upload-Checksum, Tus-Resumable, Tus-Version, X-HTTP-Method-Override" always;
+                    add_header Access-Control-Expose-Headers "Location, Upload-Offset, Upload-Length, Tus-Version, Tus-Resumable, Tus-Max-Size, Tus-Extension, Upload-Metadata" always;
+                    add_header Vary Origin always;
+                    return 204;
+                }
+                auth_request /_internal/tus-auth;
+                proxy_pass http://tusd_uploader/files/;
                 proxy_http_version 1.1;
                 proxy_set_header Connection "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Port 443;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_request_buffering off;
+                proxy_buffering off;
+                client_max_body_size 0;
+                proxy_connect_timeout 60s;
+                proxy_send_timeout 3600s;
+                proxy_read_timeout 3600s;
+                client_body_timeout 3600s;
+                add_header Access-Control-Allow-Origin $tus_cors_origin always;
+                add_header Access-Control-Allow-Credentials "true" always;
+                add_header Access-Control-Expose-Headers "Location, Upload-Offset, Upload-Length, Tus-Version, Tus-Resumable, Tus-Max-Size, Tus-Extension, Upload-Metadata" always;
+                add_header Vary Origin always;
+            }
+            location / {
+                proxy_pass http://nuxt_bff;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection $connection_upgrade;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Port 443;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_read_timeout 120s;
+            }
+        }
+
+        # Optional external service/mobile GraphQL endpoint. The web browser must
+        # use lab-bm.com/graphql and the Nuxt BFF instead.
+        server {
+            listen 8080;
+            server_name graphql.lab-bm.com;
+            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options DENY always;
+
+            location = /_internal/graphql-bff-auth {
+                internal;
+                proxy_pass http://nuxt_bff/api/internal/graphql-edge-authorize;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header X-BFF-Secret $http_x_bff_secret;
+            }
+            location = /_internal/graphql-bearer {
+                internal;
+                return 204;
+            }
+            location / {
+                auth_request $graphql_auth_uri;
+                proxy_pass http://apollo_router;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection $connection_upgrade;
+                proxy_set_header X-BFF-Secret "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Port 443;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_read_timeout 120s;
+            }
+        }
+
+        # REST/OIDC domain: Kong is parallel to Apollo, never in the GraphQL path.
+        server {
+            listen 8080;
+            server_name api.lab-bm.com auth.lab-bm.com;
+            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options DENY always;
+
+            location / {
+                proxy_pass http://kong_gateway;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Port 443;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_buffering off;
+                proxy_read_timeout 120s;
+            }
+        }
+
+        # Dedicated upload hostname; same auth and direct streaming as /files/.
+        server {
+            listen 8080;
+            server_name upload.lab-bm.com;
+            client_max_body_size 0;
+            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options DENY always;
+
+            location = /_internal/tus-auth {
+                internal;
+                proxy_pass http://nuxt_bff/api/upload/authorize;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Cookie $http_cookie;
+                proxy_set_header Authorization $http_authorization;
+                proxy_set_header X-Original-URI $request_uri;
+            }
+            location /files/ {
+                if ($tus_origin_allowed = 0) { return 403; }
+                if ($request_method = OPTIONS) {
+                    add_header Access-Control-Allow-Origin $tus_cors_origin always;
+                    add_header Access-Control-Allow-Credentials "true" always;
+                    add_header Access-Control-Max-Age 3600 always;
+                    add_header Access-Control-Allow-Methods "POST, GET, HEAD, PATCH, DELETE, OPTIONS" always;
+                    add_header Access-Control-Allow-Headers "Authorization, Content-Type, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, Upload-Concat, Upload-Checksum, Tus-Resumable, Tus-Version, X-HTTP-Method-Override" always;
+                    add_header Access-Control-Expose-Headers "Location, Upload-Offset, Upload-Length, Tus-Version, Tus-Resumable, Tus-Max-Size, Tus-Extension, Upload-Metadata" always;
+                    add_header Vary Origin always;
+                    return 204;
+                }
+                auth_request /_internal/tus-auth;
+                proxy_pass http://tusd_uploader/files/;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Port 443;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_request_buffering off;
+                proxy_buffering off;
+                proxy_connect_timeout 60s;
+                proxy_send_timeout 3600s;
+                proxy_read_timeout 3600s;
+                client_body_timeout 3600s;
+                add_header Access-Control-Allow-Origin $tus_cors_origin always;
+                add_header Access-Control-Allow-Credentials "true" always;
+                add_header Access-Control-Expose-Headers "Location, Upload-Offset, Upload-Length, Tus-Version, Tus-Resumable, Tus-Max-Size, Tus-Extension, Upload-Metadata" always;
+                add_header Vary Origin always;
+            }
+            location / { return 404; }
+        }
+
+        # Internal docs UI
+        server {
+            listen 8080;
+            server_name docs.lab-bm.com docs.lab.com docs.localhost;
+            location / {
+                proxy_pass http://swagger-ui-upstream;
+                proxy_http_version 1.1;
                 proxy_set_header Host $http_host;
                 proxy_set_header X-Real-IP $remote_addr;
                 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
                 proxy_set_header X-Forwarded-Proto $scheme;
             }
-
-            # Swagger UI OpenAPI Portal
-            location /docs/ {
-                proxy_pass http://swagger-ui-upstream/;
-                proxy_set_header Host $http_host;
-                proxy_set_header X-Real-IP $remote_addr;
-            }
-            location = /docs {
-                return 301 /docs/;
-            }
-
-            # TUS Resumable Uploads
-            location /files/ {
-                proxy_pass http://tusd-service-upstream/files/;
-                proxy_request_buffering off;
-                proxy_buffering off;
-                client_max_body_size 500M;
-            }
-
-            # Media & Video ABR Streaming & Stories
-            location /media/ {
-                proxy_pass http://video-abr-service-upstream/media/;
-                proxy_buffering off;
-                proxy_request_buffering off;
-                proxy_set_header Host $http_host;
-            }
-
-            location /videos/ {
-                proxy_pass http://video-abr-service-upstream/videos/;
-                proxy_buffering off;
-                proxy_request_buffering off;
-                proxy_set_header Host $http_host;
-            }
-
-            location /stories/ {
-                proxy_pass http://video-abr-service-upstream/stories/;
-                proxy_buffering off;
-                proxy_request_buffering off;
-                proxy_set_header Host $http_host;
-            }
-
-            # User Service
-            location /api/users/ {
-                proxy_pass http://user-service-upstream/api/users/;
-            }
-            location /api/user/ {
-                proxy_pass http://user-service-upstream/api/user/;
-            }
-
-            # Chat Service
-            location /api/chat/ {
-                proxy_pass http://chat-service-upstream/api/chat/;
-                proxy_set_header Upgrade $http_upgrade;
-                proxy_set_header Connection "upgrade";
-            }
-
-            # Notification Service
-            location /api/notifications/ {
-                proxy_pass http://notification-service-upstream/api/notifications/;
-            }
-
-            # Search Service
-            location /api/search/ {
-                proxy_pass http://search-service-upstream/api/search/;
-            }
-
-            # Marketplace Service
-            location /api/marketplace/ {
-                proxy_pass http://marketplace-service-upstream/api/marketplace/;
-            }
-            location /api/v1/listings {
-                proxy_pass http://marketplace-service-upstream/api/v1/listings;
-            }
-
-            # Analytics Service
-            location /api/analytics/ {
-                proxy_pass http://analytics-service-upstream/api/analytics/;
-            }
-
-            # Linkguard Service
-            location /api/linkguard/ {
-                proxy_pass http://linkguard-service-upstream/api/linkguard/;
-            }
-
-            # Feed Service
-            location /api/feed/ {
-                proxy_pass http://feed-service-upstream/api/feed/;
-            }
-
-            # Meta AI Service (LLM streaming / Chat threads)
-            location /api/meta-ai/ {
-                proxy_pass http://meta-ai-service-upstream/;
-                proxy_buffering off;
-                proxy_read_timeout 300s;
-            }
-            location /api/chat-threads {
-                proxy_pass http://meta-ai-service-upstream/chat-threads;
-                proxy_buffering off;
-            }
-            location /api/chat-history/ {
-                proxy_pass http://meta-ai-service-upstream/chat-history/;
-                proxy_buffering off;
-            }
-            location /api/process-chat {
-                proxy_pass http://meta-ai-service-upstream/process-chat;
-                proxy_buffering off;
-                proxy_read_timeout 300s;
-            }
-            location /api/generated_charts/ {
-                proxy_pass http://meta-ai-service-upstream/generated_charts/;
-            }
-            location /chat-threads {
-                proxy_pass http://meta-ai-service-upstream/chat-threads;
-                proxy_buffering off;
-            }
-            location /chat-history/ {
-                proxy_pass http://meta-ai-service-upstream/chat-history/;
-                proxy_buffering off;
-            }
-            location /process-chat {
-                proxy_pass http://meta-ai-service-upstream/process-chat;
-                proxy_buffering off;
-                proxy_read_timeout 300s;
-            }
-            location /generated_charts/ {
-                proxy_pass http://meta-ai-service-upstream/generated_charts/;
-            }
         }
 
-        # Dedicated virtual host for Swagger documentation portal
-        server {
-            listen 8080;
-            server_name docs.lab-bm.com docs.lab.com docs.localhost;
-
-            proxy_http_version 1.1;
-            proxy_set_header Connection "";
-            proxy_set_header Host $http_host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            location / {
-                proxy_pass http://swagger-ui-upstream/;
-            }
-        }
-
-        # Dedicated virtual host for Cilium Hubble eBPF Network Observability UI
+        # Internal Cilium Hubble UI (with WebSocket support)
         server {
             listen 8080;
             server_name hubble.lab-bm.com hubble.lab.com hubble.localhost;
-
-            proxy_http_version 1.1;
-            proxy_set_header Connection "";
-            proxy_set_header Host $http_host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            # WebSocket support for Hubble live streaming flows
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection $connection_upgrade;
-
             location / {
                 proxy_pass http://hubble-ui-upstream/;
+                proxy_http_version 1.1;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection $connection_upgrade;
             }
+        }
+
+        # Internal Service probe and fallback. Internet traffic only arrives by Tunnel.
+        server {
+            listen 8080 default_server;
+            server_name _;
+            location = /healthz {
+                default_type text/plain;
+                return 200 "OK\n";
+            }
+            location / { return 404; }
         }
     }
 ---
@@ -389,7 +338,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: nginx:1.27-alpine
+          image: nginx:1.27.5-alpine
           ports:
             - containerPort: 8080
               name: http
