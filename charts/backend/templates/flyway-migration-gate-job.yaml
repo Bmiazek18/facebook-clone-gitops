@@ -29,8 +29,8 @@ spec:
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-      {{- if .Values.postgresMtls.enabled }}
       initContainers:
+        {{- if .Values.postgresMtls.enabled }}
         - name: init-postgres-certs
           image: frapsoft/openssl:latest
           securityContext:
@@ -52,13 +52,28 @@ spec:
               readOnly: true
             - name: db-certs
               mountPath: /etc/postgres-certs
-      {{- end }}
-      containers:
-        - name: flyway-migration
+        {{- end }}
+        - name: extract-migrations
           image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
-          workingDir: /tmp
-          command: ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command:
+            - /bin/sh
+            - -c
+            - cp /app/app.jar /migrations/app.jar
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+      containers:
+        - name: flyway-migration
+          image: flyway/flyway:10-alpine
+          imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -71,6 +86,22 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              mkdir -p /migrations/sql
+              unzip -j -o /migrations/app.jar 'BOOT-INF/classes/db/migration/*.sql' -d /migrations/sql
+              rm -f /migrations/app.jar
+              exec flyway \
+                -url="$SPRING_DATASOURCE_URL" \
+                -user="$SPRING_DATASOURCE_USERNAME" \
+                -password="$SPRING_DATASOURCE_PASSWORD" \
+                -locations="filesystem:/migrations/sql" \
+                -baselineOnMigrate=true \
+                -baselineVersion=0 \
+                migrate
           envFrom:
             - configMapRef:
                 name: backend-runtime-config
@@ -90,9 +121,9 @@ spec:
                 secretKeyRef:
                   name: postgres-user-app-secret
                   key: password
-            - name: JAVA_OPTS
-              value: "-Dspring.main.web-application-type=none -Dspring.flyway.enabled=true -Duser.dir=/tmp"
           volumeMounts:
+            - name: migrations
+              mountPath: /migrations
             - name: tmp-dir
               mountPath: /tmp
             {{- if .Values.postgresMtls.enabled }}
@@ -101,6 +132,8 @@ spec:
               readOnly: true
             {{- end }}
       volumes:
+        - name: migrations
+          emptyDir: {}
         - name: tmp-dir
           emptyDir: {}
         {{- if .Values.postgresMtls.enabled }}
