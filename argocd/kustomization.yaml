@@ -5,7 +5,6 @@ resources:
   - operators.yaml
   - observability.yaml
   - keycloak.yaml
-  - backend.yaml
   - frontend.yaml
   - applicationset.yaml
 

@@ -57,6 +57,8 @@ spec:
         - name: flyway-migration
           image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          workingDir: /tmp
+          command: ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
