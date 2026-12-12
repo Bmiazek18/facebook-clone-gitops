@@ -117,7 +117,7 @@ spec:
       containers:
         - name: vault
           image: hashicorp/vault:2.2.2
-          args: ["server", "-config=/vault/config/vault.hcl"]
+          command: ["vault", "server", "-config=/vault/config/vault.hcl"]
           ports:
             - containerPort: 8200
               name: api

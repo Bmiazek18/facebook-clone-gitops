@@ -75,7 +75,7 @@ images:
     tag: "latest"
   clamav:
     repository: clamav/clamav
-    tag: "1.4.1"
+    tag: "1.4"
   qdrant:
     repository: qdrant/qdrant
     tag: "v1.7.4"
