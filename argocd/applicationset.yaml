@@ -9,12 +9,6 @@ spec:
   generators:
     - list:
         elements:
-          - env: dev
-            namespace: apps-dev
-            targetRevision: main
-          - env: staging
-            namespace: apps-staging
-            targetRevision: main
           - env: production
             namespace: apps
             targetRevision: main
