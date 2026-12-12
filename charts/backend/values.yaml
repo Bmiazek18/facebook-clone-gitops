@@ -262,7 +262,7 @@ vllmPersistence:
 networkPolicies:
   enabled: true
 ciliumNetworkPolicies:
-  enabled: true
+  enabled: false
 grpcMtls:
   enabled: true
 podDisruptionBudgets:
