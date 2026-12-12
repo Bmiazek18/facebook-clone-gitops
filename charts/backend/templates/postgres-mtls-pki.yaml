@@ -29,8 +29,9 @@ spec:
   duration: 43800h # 5 years
   renewBefore: 2160h # 90 days
   privateKey:
-    algorithm: RSA
-    size: 2048
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
   issuerRef:
     name: postgres-selfsigned-issuer
     kind: Issuer
