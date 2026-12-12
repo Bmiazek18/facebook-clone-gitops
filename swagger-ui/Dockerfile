@@ -1,5 +1,5 @@
 # Pin unprivileged Nginx base image by exact digest for immutable reproducible builds
-FROM nginxinc/nginx-unprivileged:1.27.4-alpine@sha256:d826a454f762aebe6c3741ec85c8e312b988f0abec28f2de4457e0fa0c1bf5c8
+FROM nginxinc/nginx-unprivileged:1.27.4-alpine@sha256:62a904036bfc0e4a4f2b556e34cbf17bc136b47fde8cdb4628762725f48c5782
 
 LABEL maintainer="Facebook Clone Engineering <engineering@lab-bm.com>"
 LABEL description="Hardened static Swagger UI standalone distribution with pinned OpenAPI specs"
