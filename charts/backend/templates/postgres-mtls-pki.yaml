@@ -123,4 +123,85 @@ spec:
   issuerRef:
     name: postgres-client-issuer
     kind: Issuer
+
+---
+# Sync Hook to keep postgres-client-ca.ca.key mirrored from cert-manager's tls.key for CNPG
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: postgres-ca-key-sync-sa
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: postgres-ca-key-sync-role
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["postgres-client-ca"]
+    verbs: ["get", "patch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: postgres-ca-key-sync-rb
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+subjects:
+  - kind: ServiceAccount
+    name: postgres-ca-key-sync-sa
+    namespace: {{ .Release.Namespace | default "apps" }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: postgres-ca-key-sync-role
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-client-ca-key-sync
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 3
+  template:
+    spec:
+      serviceAccountName: postgres-ca-key-sync-sa
+      restartPolicy: OnFailure
+      containers:
+        - name: sync-ca-key
+          image: bitnami/kubectl:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              NS="{{ .Release.Namespace | default "apps" }}"
+              for i in $(seq 1 30); do
+                TLS_KEY="$(kubectl get secret postgres-client-ca -n "$NS" -o jsonpath='{.data.tls\.key}' 2>/dev/null || true)"
+                [ -n "$TLS_KEY" ] && break
+                sleep 2
+              done
+              [ -n "$TLS_KEY" ] || { echo "tls.key not found in postgres-client-ca"; exit 1; }
+              CA_KEY="$(kubectl get secret postgres-client-ca -n "$NS" -o jsonpath='{.data.ca\.key}' 2>/dev/null || true)"
+              if [ "$TLS_KEY" = "$CA_KEY" ]; then
+                echo "ca.key is already in sync with tls.key"
+                exit 0
+              fi
+              kubectl patch secret postgres-client-ca -n "$NS" --type merge -p "{\"data\":{\"ca.key\":\"${TLS_KEY}\"}}"
+              echo "Synced tls.key -> ca.key in postgres-client-ca"
 {{- end }}
