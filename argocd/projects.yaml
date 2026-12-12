@@ -17,6 +17,7 @@ spec:
     - "https://ot-container-kit.github.io/helm-charts"
     - "https://nvidia.github.io/k8s-device-plugin"
     - "https://stakater.github.io/stakater-charts"
+    - "https://argoproj.github.io/argo-helm"
     - "https://github.com/Bmiazek18/facebook-clone-gitops.git"
   destinations:
     - server: "https://kubernetes.default.svc"
@@ -39,6 +40,8 @@ spec:
       namespace: "kube-system"
     - server: "https://kubernetes.default.svc"
       namespace: "argocd"
+    - server: "https://kubernetes.default.svc"
+      namespace: "argo-rollouts"
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"
@@ -81,6 +84,10 @@ spec:
   destinations:
     - server: "https://kubernetes.default.svc"
       namespace: "apps"
+    - server: "https://kubernetes.default.svc"
+      namespace: "apps-dev"
+    - server: "https://kubernetes.default.svc"
+      namespace: "apps-staging"
   # Hard lockdown: App developers cannot create cluster-scoped roles/storage
   clusterResourceWhitelist:
     - group: "rbac.authorization.k8s.io"
