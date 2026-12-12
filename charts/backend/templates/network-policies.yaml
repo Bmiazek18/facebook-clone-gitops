@@ -191,6 +191,9 @@ spec:
         - podSelector:
             matchLabels:
               app: seed-data
+        - podSelector:
+            matchLabels:
+              app: flyway-migration-gate
       ports:
         - protocol: TCP
           port: 5432
