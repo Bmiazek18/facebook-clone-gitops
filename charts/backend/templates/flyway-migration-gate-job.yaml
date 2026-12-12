@@ -57,6 +57,7 @@ spec:
         - name: flyway-migration
           image: "{{ .Values.images.userService.repository }}:{{ .Values.images.userService.tag }}"
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          workingDir: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -89,19 +90,23 @@ spec:
                   name: postgres-user-app-secret
                   key: password
             - name: JAVA_OPTS
-              value: "-Dspring.main.web-application-type=none -Dspring.flyway.enabled=true"
-          {{- if .Values.postgresMtls.enabled }}
+              value: "-Dspring.main.web-application-type=none -Dspring.flyway.enabled=true -Duser.dir=/tmp"
           volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
+            {{- if .Values.postgresMtls.enabled }}
             - name: db-certs
               mountPath: /etc/postgres-certs
               readOnly: true
-          {{- end }}
-      {{- if .Values.postgresMtls.enabled }}
+            {{- end }}
       volumes:
+        - name: tmp-dir
+          emptyDir: {}
+        {{- if .Values.postgresMtls.enabled }}
         - name: db-certs-src
           secret:
             secretName: user-service-db-client-cert
         - name: db-certs
           emptyDir: {}
-      {{- end }}
+        {{- end }}
 {{- end }}
