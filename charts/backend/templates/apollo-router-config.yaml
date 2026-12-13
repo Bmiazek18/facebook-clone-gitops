@@ -11,12 +11,10 @@ data:
       path: /graphql
       introspection: true
     cors:
+      allow_any_origin: false
       policies:
         - origins:
             - https://lab-bm.com
-            - https://api.lab-bm.com
-            - http://localhost:3000
-            - http://localhost:5173
           allow_credentials: true
           methods:
             - GET
@@ -28,10 +26,6 @@ data:
             - x-apollo-operation-id
             - x-apollo-operation-name
             - apollo-require-preflight
-            - x-user-id
-            - x-actor-id
-            - x-entity-type
-            - x-original-user-id
             - accept
             - accept-language
             - origin

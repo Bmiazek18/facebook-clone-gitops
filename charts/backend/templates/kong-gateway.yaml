@@ -1,0 +1,240 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kong-gateway-config
+  namespace: {{ .Release.Namespace | default "apps" }}
+  labels:
+    app: kong-gateway
+    tier: gateway
+data:
+  kong.yml: |
+    _format_version: '3.0'
+    services:
+    - name: keycloak-service
+      url: http://keycloak-service.apps.svc.cluster.local:8080
+      routes:
+      - name: keycloak-oidc-route
+        paths:
+        - /auth
+        - /realms
+        - /resources
+        strip_path: false
+        preserve_host: true
+    - name: notifications-service
+      url: http://notificationservice.apps.svc.cluster.local:8083
+      routes:
+      - name: notifications-route
+        paths:
+        - /api/notifications/
+        strip_path: false
+    - name: linkguard-service
+      url: http://linkguard-service.apps.svc.cluster.local:8086
+      routes:
+      - name: linkguard-route
+        paths:
+        - /api/linkguard/
+        strip_path: false
+      - name: linkguard-graphql-route
+        paths:
+        - /linkguard/
+        strip_path: true
+    - name: meta-ai-service
+      url: http://meta-ai-service.apps.svc.cluster.local:8000
+      routes:
+      - name: meta-ai-route
+        paths:
+        - /api/ai/
+        strip_path: true
+    plugins:
+    - name: request-transformer
+      config:
+        remove:
+          headers:
+          - x-user-id
+          - x-actor-id
+          - x-original-user-id
+          - x-user-name
+          - x-user-roles
+          - x-authenticated-user
+          - x-internal-secret
+          - x-page-id
+          - x-entity-type
+    - name: request-size-limiting
+      config:
+        allowed_payload_size: 2
+        size_unit: megabytes
+    - name: correlation-id
+      config:
+        header_name: X-Request-ID
+        generator: uuid#counter
+        echo_downstream: true
+    - name: prometheus
+      config:
+        per_consumer: false
+        status_code_metrics: true
+        latency_metrics: true
+        bandwidth_metrics: true
+        upstream_health_metrics: true
+    - name: cors
+      config:
+        origins:
+        - http://localhost:3000
+        - https://lab-bm.com
+        methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+        headers:
+        - Accept
+        - Accept-Version
+        - Content-Length
+        - Content-Type
+        - Authorization
+        - x-request-id
+        exposed_headers:
+        - Content-Length
+        - Location
+        - Upload-Offset
+        - Tus-Resumable
+        credentials: true
+        max_age: 3600
+    - name: rate-limiting
+      config:
+        minute: 300
+        policy: redis
+        redis_host: redis.apps.svc.cluster.local
+        redis_port: 6379
+        fault_tolerant: true
+        limit_by: header
+        header_name: X-Real-IP
+    - name: rate-limiting
+      service: keycloak-service
+      config:
+        minute: 30
+        policy: redis
+        redis_host: redis.apps.svc.cluster.local
+        redis_port: 6379
+        fault_tolerant: true
+        limit_by: header
+        header_name: X-Real-IP
+    - name: rate-limiting
+      service: linkguard-service
+      route: linkguard-route
+      config:
+        minute: 60
+        policy: redis
+        redis_host: redis.apps.svc.cluster.local
+        redis_port: 6379
+        fault_tolerant: true
+        limit_by: header
+        header_name: X-Real-IP
+    - name: rate-limiting
+      service: meta-ai-service
+      config:
+        minute: 15
+        policy: redis
+        redis_host: redis.apps.svc.cluster.local
+        redis_port: 6379
+        fault_tolerant: true
+        limit_by: header
+        header_name: X-Real-IP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kong-gateway
+  namespace: {{ .Release.Namespace | default "apps" }}
+  labels:
+    app: kong-gateway
+    tier: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kong-gateway
+  template:
+    metadata:
+      labels:
+        app: kong-gateway
+        tier: gateway
+    spec:
+      containers:
+        - name: kong
+          image: kong:3.9
+          env:
+            - name: KONG_DATABASE
+              value: "off"
+            - name: KONG_DECLARATIVE_CONFIG
+              value: /etc/kong/kong.yml
+            - name: KONG_PROXY_LISTEN
+              value: 0.0.0.0:8000
+            - name: KONG_ADMIN_LISTEN
+              value: "off"
+            - name: KONG_STATUS_LISTEN
+              value: 0.0.0.0:8100
+            - name: KONG_PROXY_ACCESS_LOG
+              value: /dev/stdout
+            - name: KONG_PROXY_ERROR_LOG
+              value: /dev/stderr
+          ports:
+            - containerPort: 8000
+              name: proxy
+            - containerPort: 8100
+              name: status
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: 8100
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /status/ready
+              port: 8100
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kong/kong.yml
+              subPath: kong.yml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: kong-gateway-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kong-gateway
+  namespace: {{ .Release.Namespace | default "apps" }}
+  labels:
+    app: kong-gateway
+    tier: gateway
+spec:
+  selector:
+    app: kong-gateway
+  ports:
+    - port: 8000
+      targetPort: 8000
+      name: proxy
+    - port: 8100
+      targetPort: 8100
+      name: status
+  type: ClusterIP
