@@ -3,7 +3,7 @@ name: Infrastructure CI/CD Pipeline
 on:
   push:
     paths:
-            - 'terraform/**'
+      - 'terraform/**'
       - 'ansible/**'
       - 'azure/**'
       - 'k8s/**'
@@ -11,7 +11,7 @@ on:
       - main
   pull_request:
     paths:
-            - 'terraform/**'
+      - 'terraform/**'
       - 'ansible/**'
       - 'azure/**'
       - 'k8s/**'
