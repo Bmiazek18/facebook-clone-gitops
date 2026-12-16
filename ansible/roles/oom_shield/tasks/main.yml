@@ -17,11 +17,17 @@
     state: directory
     mode: '0755'
 
-- name: Copy oom-shield source tree to K3s host
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../oom-shield/"
-    dest: /opt/oom-shield/
-    mode: '0755'
+- name: Clone standalone oom-shield repository to K3s host
+  ansible.builtin.git:
+    repo: >-
+      {{
+        'https://' + (github_repo_username | urlencode) + ':' + (github_repo_password | urlencode) + '@github.com/Bmiazek18/oom-shield.git'
+        if (github_repo_username is defined and github_repo_username | length > 0 and github_repo_password is defined and github_repo_password | length > 0)
+        else 'https://github.com/Bmiazek18/oom-shield.git'
+      }}
+    dest: /opt/oom-shield
+    version: main
+    force: yes
 
 - name: Build oom-shield release binary on target node
   ansible.builtin.shell:

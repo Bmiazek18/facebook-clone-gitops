@@ -71,6 +71,36 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
+- name: Upgrade Cilium eBPF CNI configuration on existing cluster
+  when: cilium_ds_check.rc == 0
+  ansible.builtin.shell:
+    cmd: >
+      /usr/local/bin/cilium upgrade
+      --version {{ cilium_version }}
+      --set kubeProxyReplacement=true
+      --set k8sServiceHost={{ cilium_k8s_service_host }}
+      --set k8sServicePort={{ cilium_k8s_service_port }}
+      --set encryption.enabled={{ cilium_wireguard_encryption | bool | lower }}
+      --set encryption.type=wireguard
+      --set encryption.nodeEncryption=true
+      --set authentication.mutual.spire.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.install.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.trustDomain={{ cilium_spire_trust_domain }}
+      --set l7Proxy={{ cilium_enable_l7_proxy | bool | lower }}
+      --set hubble.enabled={{ cilium_enable_hubble | bool | lower }}
+      --set hubble.relay.enabled=true
+      --set hubble.ui.enabled={{ cilium_enable_hubble_ui | bool | lower }}
+      --set hubble.eventBufferCapacity={{ cilium_hubble_event_buffer_capacity }}
+      --set hubble.metrics.enabled="{dns,drop,tcp,flow,port-distribution,icmp,httpV2:exemplars=true;labelsContext=source_ip\,source_namespace\,source_workload\,destination_ip\,destination_namespace\,destination_workload\,traffic_direction}"
+      --set bpf.ctMapMax={{ cilium_bpf_ct_map_max }}
+      --set bpf.natMapMax={{ cilium_bpf_nat_map_max }}
+      --set bpf.lbMapMax={{ cilium_bpf_lb_map_max }}
+      --set bpf.hostLegacyRouting={{ cilium_bpf_host_legacy_routing | bool | lower }}
+      --set socketLB.enabled={{ cilium_socket_lb_enabled | bool | lower }}
+      --set operator.replicas={{ cilium_operator_replicas }}
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
 - name: Wait for Cilium and BPF components to reach operational status
   ansible.builtin.shell:
     cmd: "/usr/local/bin/cilium status --wait --wait-duration 5m"
