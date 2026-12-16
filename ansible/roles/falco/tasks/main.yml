@@ -1,0 +1,75 @@
+---
+# ==============================================================================
+# Falco eBPF Runtime Security Installation & Configuration
+# ==============================================================================
+
+- name: Check if Falco is already installed
+  ansible.builtin.stat:
+    path: /usr/bin/falco
+  register: falco_installed
+
+- name: Install Falco Repository and Package
+  when: not falco_installed.stat.exists
+  block:
+    - name: Ensure keyrings directory exists
+      ansible.builtin.file:
+        path: /usr/share/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download Falco GPG repository key
+      ansible.builtin.get_url:
+        url: https://falco.org/repo/falcosecurity-packages.asc
+        dest: /usr/share/keyrings/falco-archive-keyring.asc
+        mode: '0644'
+
+    - name: Dearmor Falco GPG key
+      ansible.builtin.command:
+        cmd: gpg --dearmor -o /usr/share/keyrings/falco-archive-keyring.gpg /usr/share/keyrings/falco-archive-keyring.asc
+        creates: /usr/share/keyrings/falco-archive-keyring.gpg
+
+    - name: Add Falco APT repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/falcosecurity.list
+        mode: '0644'
+        content: "deb [signed-by=/usr/share/keyrings/falco-archive-keyring.gpg] https://download.falco.org/packages/deb stable main\n"
+
+    - name: Install Falco package
+      ansible.builtin.apt:
+        name: falco
+        state: present
+        update_cache: yes
+
+- name: Deploy Falco Core Configuration (Modern eBPF Engine)
+  ansible.builtin.template:
+    src: falco.yaml.j2
+    dest: /etc/falco/falco.yaml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart falco
+
+- name: Deploy Falco Custom Microservice Security Rules
+  ansible.builtin.template:
+    src: falco_rules.local.yaml.j2
+    dest: /etc/falco/falco_rules.local.yaml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart falco
+
+- name: Ensure Falco alert log file exists with proper permissions
+  ansible.builtin.file:
+    path: "{{ falco_alerts_file }}"
+    state: touch
+    owner: root
+    group: root
+    mode: '0644'
+    modification_time: preserve
+    access_time: preserve
+
+- name: Ensure Falco service is enabled and started
+  ansible.builtin.systemd:
+    name: falco
+    state: started
+    enabled: yes

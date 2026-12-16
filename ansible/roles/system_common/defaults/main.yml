@@ -1,0 +1,19 @@
+---
+system_packages:
+  - curl
+  - git
+  - iptables
+  - ethtool
+  - wget
+  - gpg
+  - gnupg
+  - htop
+  - iotop
+
+# Zswap - In-Kernel Compressed RAM Cache (Expands effective RAM by ~50% with zstd compression)
+enable_zswap: true
+zswap_compressor: "zstd"
+zswap_zpool: "zsmalloc"
+zswap_max_pool_percent: 25
+zswap_create_swapfile: true
+zswap_swapfile_size_gb: 4

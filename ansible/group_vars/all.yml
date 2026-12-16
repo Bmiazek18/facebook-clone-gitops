@@ -1,0 +1,60 @@
+---
+# ==========================================
+# Proxmox & LXC Configuration
+# ==========================================
+container_vm_id: 400
+container_hostname: "k8s-platform-01"
+container_ip: "192.168.1.200"
+enable_gpu_passthrough: true
+
+# ==========================================
+# K3s & Containerd
+# ==========================================
+k3s_version: "v1.28.9+k3s1"
+
+# ==========================================
+# GitOps & Application Tokens (override in vault or vars)
+# ==========================================
+cloudflare_tunnel_token: ""
+github_repo_url: "https://github.com/Bmiazek18/Facebook-clone1.git"
+github_repo_username: ""
+github_repo_password: ""
+
+# ==========================================
+# Wazuh SIEM & XDR Configuration (4GB Proxmox Tuned)
+# ==========================================
+enable_wazuh: true
+enable_wazuh_agent: true
+wazuh_server_ip: "192.168.1.210"
+wazuh_version: "4.9"
+wazuh_indexer_heap_mb: 1200
+
+# ==========================================
+# Falco eBPF Runtime Security
+# ==========================================
+enable_falco: true
+falco_version: "0.38.2"
+falco_driver: "modern_ebpf"
+
+# ==========================================
+# Velero Kubernetes Backup & Disaster Recovery
+# ==========================================
+enable_velero: true
+velero_version: "v1.14.0"
+velero_s3_bucket: "k3s-cluster-backups"
+
+# ==========================================
+# Cilium eBPF CNI & Hubble Observability (Zero-Trust)
+# ==========================================
+enable_cilium: true
+cilium_cli_version: "v0.16.20"
+cilium_version: "1.16.3"
+cilium_wireguard_encryption: true
+cilium_kube_proxy_replacement: true
+cilium_hubble_ui_nodeport: 31235
+
+# ==========================================
+# eBPF OOM-Shield & TCP Zero-Window Backpressure
+# ==========================================
+enable_oom_shield: true
+

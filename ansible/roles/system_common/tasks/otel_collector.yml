@@ -1,0 +1,20 @@
+---
+- name: Create OpenTelemetry Collector configuration directory
+  ansible.builtin.file:
+    path: /etc/otelcol
+    state: directory
+    mode: '0755'
+
+- name: Deploy VM OpenTelemetry Collector configuration
+  ansible.builtin.template:
+    src: otel-collector-vm.yaml.j2
+    dest: /etc/otelcol/config.yaml
+    mode: '0644'
+  notify: Restart otel-collector
+
+- name: Deploy OpenTelemetry Collector systemd service unit
+  ansible.builtin.template:
+    src: otel-collector.service.j2
+    dest: /etc/systemd/system/otel-collector.service
+    mode: '0644'
+  notify: Reload systemd and restart otel-collector

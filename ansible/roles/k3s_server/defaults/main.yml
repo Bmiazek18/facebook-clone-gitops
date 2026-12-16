@@ -1,0 +1,18 @@
+---
+k3s_version: "v1.28.9+k3s1"
+k3s_enable_cilium: true
+k3s_flannel_backend: "none"
+k3s_disable_network_policy: true
+k3s_disable_components:
+  - traefik
+  - servicelb
+  - local-storage
+  - metrics-server
+k3s_enable_ebpf_mesh: true
+k3s_enable_audit_log: true
+k3s_audit_log_path: "/var/lib/rancher/k3s/server/logs/audit.log"
+k3s_audit_policy_path: "/etc/rancher/k3s/audit-policy.yaml"
+k3s_audit_log_maxsize: 100
+k3s_audit_log_maxbackup: 5
+k3s_audit_log_maxage: 7
+

@@ -1,0 +1,108 @@
+---
+- name: Ensure sysctl vm.max_map_count is set for Wazuh Indexer (OpenSearch)
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: '262144'
+    state: present
+    reload: yes
+  ignore_errors: yes
+
+- name: Install prerequisite packages for Wazuh Server
+  ansible.builtin.apt:
+    name:
+      - curl
+      - apt-transport-https
+      - gnupg
+      - tar
+      - procps
+      - libcap2-bin
+      - sudo
+    state: present
+    update_cache: yes
+
+- name: Check if Wazuh Manager is already installed
+  ansible.builtin.stat:
+    path: /var/ossec/bin/wazuh-control
+  register: wazuh_installed
+
+- name: Install Wazuh All-in-One Server (Tuned for 4GB RAM)
+  when: not wazuh_installed.stat.exists
+  block:
+    - name: Download official Wazuh installation assistant
+      ansible.builtin.get_url:
+        url: "https://packages.wazuh.com/{{ wazuh_version }}/wazuh-install.sh"
+        dest: "{{ wazuh_installation_dir }}/wazuh-install.sh"
+        mode: '0750'
+
+    - name: Patch wazuh-install.sh for Debian 13 compatibility (remove deprecated software-properties-common)
+      ansible.builtin.replace:
+        path: "{{ wazuh_installation_dir }}/wazuh-install.sh"
+        regexp: 'software-properties-common'
+        replace: ''
+
+    - name: Run Wazuh unattended installation with hardware check bypass (-i)
+      ansible.builtin.command:
+        cmd: "bash ./wazuh-install.sh -a -i"
+        chdir: "{{ wazuh_installation_dir }}"
+      register: wazuh_install_output
+      changed_when: true
+
+    - name: Wait for Wazuh Indexer configuration file to appear
+      ansible.builtin.wait_for:
+        path: /etc/wazuh-indexer/jvm.options
+        state: present
+        timeout: 60
+
+- name: Optimize Wazuh Indexer (OpenSearch) JVM Heap for 4GB RAM limit
+  ansible.builtin.lineinfile:
+    path: /etc/wazuh-indexer/jvm.options
+    regexp: '^-Xm[sx]'
+    state: absent
+  notify: Restart wazuh-indexer
+
+- name: Configure dedicated heap limits (-Xms{{ wazuh_indexer_heap_mb }}m / -Xmx{{ wazuh_indexer_heap_mb }}m)
+  ansible.builtin.blockinfile:
+    path: /etc/wazuh-indexer/jvm.options
+    insertafter: EOF
+    block: |
+      -Xms{{ wazuh_indexer_heap_mb }}m
+      -Xmx{{ wazuh_indexer_heap_mb }}m
+  notify: Restart wazuh-indexer
+
+- name: Ensure Wazuh services are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  loop:
+    - wazuh-indexer
+    - wazuh-manager
+    - wazuh-dashboard
+
+- name: Apply 7-day log retention policy and network whitelists
+  ansible.builtin.import_tasks: retention.yml
+
+- name: Deploy custom K3s & Container security rules (/var/ossec/etc/rules/k3s_security_rules.xml)
+  ansible.builtin.template:
+    src: k3s_security_rules.xml.j2
+    dest: /var/ossec/etc/rules/k3s_security_rules.xml
+    owner: root
+    group: wazuh
+    mode: '0640'
+  notify: Restart wazuh-manager
+
+- name: Check for generated Wazuh passwords file
+  ansible.builtin.stat:
+    path: "{{ wazuh_admin_password_file }}"
+  register: wazuh_pw_stat
+
+- name: Display Wazuh Dashboard Access & Credentials Info
+  when: wazuh_pw_stat.stat.exists
+  ansible.builtin.debug:
+    msg:
+      - "=========================================================="
+      - "🛡️ Wazuh SIEM / XDR Dashboard Ready!"
+      - "URL: https://{{ ansible_host | default(inventory_hostname) }}"
+      - "Username: admin"
+      - "Passwords file stored on node at: {{ wazuh_admin_password_file }}"
+      - "=========================================================="

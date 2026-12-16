@@ -1,0 +1,141 @@
+---
+- name: Ensure K3s config and log directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - /etc/rancher/k3s
+    - /var/lib/rancher/k3s/server/logs
+
+- name: Deploy Kubernetes API Server Audit Policy (/etc/rancher/k3s/audit-policy.yaml)
+  when: k3s_enable_audit_log | bool
+  ansible.builtin.template:
+    src: audit-policy.yaml.j2
+    dest: "{{ k3s_audit_policy_path }}"
+    mode: '0644'
+  notify: Restart k3s
+
+- name: Create K3s server configuration (/etc/rancher/k3s/config.yaml)
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/config.yaml
+    mode: '0644'
+    content: |
+      disable:
+        - traefik
+        - servicelb
+        - local-storage
+        - metrics-server
+      write-kubeconfig-mode: "0644"
+      flannel-backend: "{{ 'none' if (k3s_enable_cilium | default(true) | bool) else k3s_flannel_backend }}"
+      disable-network-policy: {{ 'true' if (k3s_enable_cilium | default(true) | bool) else 'false' }}
+      kube-apiserver-arg:
+        - "audit-log-path={{ k3s_audit_log_path }}"
+        - "audit-policy-file={{ k3s_audit_policy_path }}"
+        - "audit-log-maxsize={{ k3s_audit_log_maxsize }}"
+        - "audit-log-maxbackup={{ k3s_audit_log_maxbackup }}"
+        - "audit-log-maxage={{ k3s_audit_log_maxage }}"
+      kube-controller-manager-arg:
+        - "node-monitor-grace-period=20s"
+        - "pod-eviction-timeout=1m"
+      kubelet-arg:
+        - "protect-kernel-defaults=false"
+        - "fail-swap-on=false"
+        - "node-status-update-frequency=10s"
+        - "image-gc-high-threshold=80"
+        - "image-gc-low-threshold=60"
+  notify: Restart k3s
+
+- name: Create systemd override directory for K3s LXC compatibility
+  ansible.builtin.file:
+    path: /etc/systemd/system/k3s.service.d
+    state: directory
+    mode: '0755'
+
+- name: Create K3s systemd drop-in (/etc/systemd/system/k3s.service.d/lxc-fix.conf)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/k3s.service.d/lxc-fix.conf
+    mode: '0644'
+    content: |
+      [Service]
+      ExecStartPre=+/bin/mount -o remount,rw /proc/sys
+      ExecStartPre=+/bin/sh -c 'ln -sf /dev/null /dev/kmsg'
+  notify:
+    - Reload systemd
+    - Restart k3s
+
+- name: Install K3s server
+  ansible.builtin.shell:
+    cmd: "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION={{ k3s_version }} sh -"
+    creates: /usr/local/bin/k3s
+
+- name: Create /usr/bin symlinks for k3s and kubectl
+  ansible.builtin.file:
+    src: /usr/local/bin/k3s
+    dest: "{{ item }}"
+    state: link
+    force: yes
+  loop:
+    - /usr/bin/k3s
+    - /usr/bin/kubectl
+
+- name: Disable eth0 checksum offload for flannel host-gw
+  ansible.builtin.command: ethtool -K eth0 tx off rx off
+  ignore_errors: yes
+
+- name: Configure KUBECONFIG environment variable in /root/.bashrc
+  ansible.builtin.lineinfile:
+    path: /root/.bashrc
+    line: "export KUBECONFIG=/etc/rancher/k3s/k3s.yaml"
+    state: present
+
+- name: Wait for K3s node to register with API server
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/k3s kubectl get nodes --no-headers"
+  register: k3s_nodes
+  until: k3s_nodes.rc == 0 and k3s_nodes.stdout != ""
+  retries: 30
+  delay: 5
+  changed_when: false
+
+- name: Wait for K3s node to become Ready (when using built-in Flannel)
+  when: not (k3s_enable_cilium | default(true) | bool)
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/k3s kubectl get nodes --no-headers"
+  register: k3s_nodes_ready
+  until: "'Ready' in k3s_nodes_ready.stdout"
+  retries: 30
+  delay: 5
+  changed_when: false
+
+- name: Create K3s power-outage auto-healer service (/etc/systemd/system/k3s-pod-healer.service)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/k3s-pod-healer.service
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=k3s Power Outage Pod Auto-Healer
+      After=k3s.service
+      Wants=k3s.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'until /usr/local/bin/k3s kubectl get nodes 2>/dev/null; do sleep 2; done; sleep 5; /usr/local/bin/k3s kubectl get pods -A --field-selector=status.phase=Unknown -o jsonpath="{range .items[*]}{.metadata.namespace} {.metadata.name}{\"\\n\"}{end}" 2>/dev/null | while read ns pod; do [ -n "$pod" ] && /usr/local/bin/k3s kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true; done; /usr/local/bin/k3s kubectl get pods -A -o jsonpath="{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.namespace} {.metadata.name}{\"\\n\"}{end}" 2>/dev/null | while read ns pod; do [ -n "$pod" ] && /usr/local/bin/k3s kubectl delete pod "$pod" -n "$ns" --force --grace-period=0 2>/dev/null || true; done'
+
+      [Install]
+      WantedBy=multi-user.target
+  notify:
+    - Reload systemd
+
+- name: Enable k3s-pod-healer systemd service
+  ansible.builtin.systemd:
+    name: k3s-pod-healer
+    enabled: yes
+
+- name: Deploy Kubernetes Memory Guardrails & Overcommit LimitRange
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/k3s kubectl apply -f - <<'EOF'\n{{ lookup('template', 'resource-guardrails.yaml.j2') }}\nEOF"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false

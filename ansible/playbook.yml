@@ -1,0 +1,75 @@
+---
+# ==============================================================================
+# PLAY 1: PROXMOX HOST - GPU PASSTHROUGH & LXC CONFIGURATION
+# ==============================================================================
+- name: "Proxmox Host: Configure NVIDIA GPU Passthrough for LXC"
+  hosts: proxmox_host
+  gather_facts: false
+  roles:
+    - role: proxmox_gpu
+      when: enable_gpu_passthrough | bool
+      tags: [proxmox, gpu_host]
+
+    - role: wazuh_agent
+      when: enable_wazuh_agent | default(true) | bool
+      tags: [security, wazuh, wazuh_agent]
+
+# ==============================================================================
+# PLAY 2: K3S CONTAINER - SYSTEM SETUP, HARDENING, K3S, GPU & GITOPS
+# ==============================================================================
+- name: "K3s Node: Bootstrap System, Hardening, K3s, GPU Toolkit, and GitOps"
+  hosts: k3s_node
+  gather_facts: true
+  roles:
+    - role: system_common
+      tags: [system, node_setup]
+
+    - role: security_hardening
+      tags: [security, hardening, node_setup]
+
+    - role: k3s_server
+      tags: [k3s, node_setup]
+
+    - role: cilium
+      when: enable_cilium | default(true) | bool
+      tags: [network, cni, cilium, ebpf, zero_trust, hubble]
+
+    - role: oom_shield
+      when: enable_oom_shield | default(true) | bool
+      tags: [ebpf, oom_shield, resilience]
+
+    - role: nvidia_container
+      when: enable_gpu_passthrough | bool
+      tags: [gpu_container]
+
+    - role: argocd_gitops
+      tags: [gitops, argocd]
+
+    - role: wazuh_agent
+      when: enable_wazuh_agent | default(true) | bool
+      tags: [security, wazuh, wazuh_agent]
+
+    - role: falco
+      when: enable_falco | default(true) | bool
+      tags: [security, falco, ebpf]
+
+    - role: velero
+      when: enable_velero | default(true) | bool
+      tags: [backup, velero, disaster_recovery]
+
+# ==============================================================================
+# PLAY 3: WAZUH SIEM / XDR CONTAINER - ALL-IN-ONE 4GB TUNED DEPLOYMENT
+# ==============================================================================
+- name: "Wazuh SIEM: Bootstrap Wazuh Indexer, Manager and Dashboard (4GB Tuned)"
+  hosts: wazuh_server
+  gather_facts: true
+  roles:
+    - role: system_common
+      tags: [system, wazuh_server]
+
+    - role: security_hardening
+      tags: [security, hardening, wazuh_server]
+
+    - role: wazuh_server
+      tags: [security, wazuh, wazuh_server]
+

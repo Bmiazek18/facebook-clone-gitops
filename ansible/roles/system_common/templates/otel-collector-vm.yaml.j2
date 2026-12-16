@@ -1,0 +1,104 @@
+# /etc/otelcol/config.yaml - Poza klastrem: Kolektor systemd na VM
+extensions:
+  health_check:
+    endpoint: "127.0.0.1:13133"
+
+receivers:
+  # Metryki systemowe maszyny wirtualnej (CPU, RAM, Dysk, Sieć)
+  hostmetrics:
+    collection_interval: 15s
+    scrapers:
+      cpu:
+      memory:
+      disk:
+      filesystem:
+      load:
+      network:
+      process:
+
+  # Zbieranie logów systemowych z VM (/var/log/syslog, /var/log/messages)
+  filelog:
+    include:
+      - /var/log/syslog
+      - /var/log/messages
+      - /var/log/auth.log
+    start_at: end
+
+  # Zbieranie alertów bezpieczeństwa Wazuh SIEM w formacie JSON do Loki
+  filelog/wazuh:
+    include:
+      - /var/ossec/logs/alerts/alerts.json
+    start_at: end
+    attributes:
+      service.name: wazuh-siem
+      service.namespace: security
+      log.type: security_alert
+
+  # Zbieranie alertów bezpieczeństwa jądra Falco eBPF w formacie JSON do Loki
+  filelog/falco:
+    include:
+      - /var/log/falco_alerts.json
+    start_at: end
+    attributes:
+      service.name: falco-ebpf
+      service.namespace: security
+      log.type: security_alert
+
+
+  # Odbiór telemetrii OTLP z aplikacji uruchomionych na VM
+  otlp:
+    protocols:
+      grpc:
+        endpoint: "127.0.0.1:4317"
+      http:
+        endpoint: "127.0.0.1:4318"
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+    spike_limit_mib: 32
+
+  resourcedetection:
+    detectors: [system]
+    timeout: 2s
+
+  resource:
+    attributes:
+      - key: host.name
+        value: "{{ ansible_hostname }}"
+        action: upsert
+      - key: environment
+        value: "virtual-machine"
+        action: insert
+
+  batch:
+    timeout: 1s
+    send_batch_size: 512
+
+exporters:
+  # Forwarding OTLP bezpośrednio do GATEWAY w klastrze Kubernetes
+  otlp/gateway:
+    endpoint: "{{ otel_gateway_endpoint | default('otel-gateway.apps.svc.cluster.local:4317') }}"
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: true
+      num_consumers: 2
+      queue_size: 1000
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [hostmetrics, otlp]
+      processors: [memory_limiter, resourcedetection, resource, batch]
+      exporters: [otlp/gateway]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection, resource, batch]
+      exporters: [otlp/gateway]
+    logs:
+      receivers: [filelog, filelog/wazuh, filelog/falco, otlp]
+      processors: [memory_limiter, resourcedetection, resource, batch]
+      exporters: [otlp/gateway]

@@ -1,0 +1,45 @@
+---
+# ==============================================================================
+# eBPF & BPF LSM Host Prerequisites (Kernel Flags & Mounts)
+# ==============================================================================
+
+- name: Ensure /sys/fs/bpf filesystem directory exists
+  ansible.builtin.file:
+    path: /sys/fs/bpf
+    state: directory
+    mode: '0755'
+  ignore_errors: yes
+
+- name: Mount BPF virtual filesystem (/sys/fs/bpf)
+  ansible.posix.mount:
+    path: /sys/fs/bpf
+    src: bpffs
+    fstype: bpf
+    opts: rw,nosuid,nodev,noexec,relatime,mode=700
+    state: mounted
+  ignore_errors: yes
+
+- name: Install eBPF diagnostic utilities and libraries
+  ansible.builtin.apt:
+    name:
+      - bpftool
+      - libbpf-dev
+    state: present
+    update_cache: no
+  ignore_errors: yes
+
+- name: Check active Linux Security Modules (/sys/kernel/security/lsm)
+  ansible.builtin.slurp:
+    src: /sys/kernel/security/lsm
+  register: active_lsm_raw
+  ignore_errors: yes
+
+- name: Verify BPF LSM status
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        'BPF LSM is ACTIVE in running kernel: ' + (active_lsm_raw.content | b64decode)
+        if (active_lsm_raw is defined and active_lsm_raw.content is defined and 'bpf' in (active_lsm_raw.content | b64decode))
+        else 'BPF LSM is NOT yet active in /sys/kernel/security/lsm. Ensure grub cmdline includes: lsm=...,bpf'
+      }}
+  when: active_lsm_raw is defined and active_lsm_raw.content is defined

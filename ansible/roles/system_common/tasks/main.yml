@@ -1,0 +1,63 @@
+---
+- name: Install essential OS packages
+  ansible.builtin.apt:
+    name: "{{ system_packages }}"
+    state: present
+    update_cache: yes
+
+- name: Enable IPv4 forwarding sysctl
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: '1'
+    state: present
+    reload: yes
+  ignore_errors: yes
+
+- name: Set iptables default FORWARD policy to ACCEPT
+  ansible.builtin.iptables:
+    chain: FORWARD
+    policy: ACCEPT
+
+- name: Setup LXC compatibility symlinks (/dev/kmsg & /sbin/modprobe)
+  ansible.builtin.file:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    state: link
+    force: yes
+  loop:
+    - { src: '/dev/null', dest: '/dev/kmsg' }
+    - { src: '/bin/true', dest: '/sbin/modprobe' }
+
+- name: Configure VM OpenTelemetry Collector (systemd)
+  ansible.builtin.import_tasks: otel_collector.yml
+
+- name: Setup eBPF and BPF LSM Host Prerequisites
+  when: "'k3s_node' in group_names"
+  ansible.builtin.import_tasks: ebpf_prerequisites.yml
+
+- name: Enable Linux Kernel Samepage Merging (KSM) for inter-container RAM deduplication
+  ansible.builtin.shell: |
+    if [ -f /sys/kernel/mm/ksm/run ]; then
+      echo 1 > /sys/kernel/mm/ksm/run
+      echo 1000 > /sys/kernel/mm/ksm/sleep_millisecs 2>/dev/null || true
+      echo 100 > /sys/kernel/mm/ksm/pages_to_scan 2>/dev/null || true
+    fi
+  changed_when: false
+  ignore_errors: yes
+
+- name: Configure Linux host memory sysctls (swappiness and vfs_cache_pressure)
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    - { name: 'vm.swappiness', value: '10' }
+    - { name: 'vm.vfs_cache_pressure', value: '50' }
+  ignore_errors: yes
+
+- name: Configure In-Kernel Zswap Compressed RAM Cache
+  when: enable_zswap | default(true) | bool
+  ansible.builtin.import_tasks: zswap.yml
+
+

@@ -1,0 +1,28 @@
+---
+# ==============================================================================
+# Cilium eBPF CNI & Hubble Observability Role Defaults
+# ==============================================================================
+
+cilium_cli_version: "v0.16.20"
+cilium_version: "1.16.3"
+cilium_wireguard_encryption: true
+cilium_mutual_auth_enabled: true
+cilium_spire_trust_domain: "spiffe.cilium"
+cilium_kube_proxy_replacement: true
+cilium_k8s_service_host: "127.0.0.1"
+cilium_k8s_service_port: 6443
+cilium_enable_hubble: true
+cilium_enable_hubble_ui: true
+cilium_hubble_ui_nodeport: 31235
+cilium_enable_l7_proxy: true
+cilium_enable_zero_trust_policies: true
+cilium_cluster_name: "homelab-k3s"
+cilium_cluster_id: 1
+cilium_operator_replicas: 1
+cilium_manifests_dir: "/etc/cilium/manifests"
+
+# eBPF Kernel Memory Optimization (Saves ~600MB RAM per node by right-sizing BPF maps)
+cilium_bpf_ct_map_max: 131072
+cilium_bpf_nat_map_max: 65536
+cilium_bpf_lb_map_max: 32768
+cilium_hubble_event_buffer_capacity: 2048

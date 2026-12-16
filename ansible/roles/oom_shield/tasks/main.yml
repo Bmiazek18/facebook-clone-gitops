@@ -1,0 +1,59 @@
+---
+- name: Install dependencies required for eBPF runtime
+  ansible.builtin.apt:
+    name:
+      - clang
+      - llvm
+      - libbpf-dev
+      - build-essential
+      - pkg-config
+      - libelf-dev
+    state: present
+    update_cache: yes
+
+- name: Ensure target directory exists for oom-shield
+  ansible.builtin.file:
+    path: /opt/oom-shield
+    state: directory
+    mode: '0755'
+
+- name: Copy oom-shield source tree to K3s host
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../oom-shield/"
+    dest: /opt/oom-shield/
+    mode: '0755'
+
+- name: Build oom-shield release binary on target node
+  ansible.builtin.shell:
+    cmd: |
+      if command -v cargo >/dev/null 2>&1; then
+        cargo build --release --manifest-path /opt/oom-shield/Cargo.toml
+      elif [ -f "$HOME/.cargo/bin/cargo" ]; then
+        "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
+      else
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
+      fi
+  args:
+    executable: /bin/bash
+  changed_when: true
+
+- name: Install oom-shield binary to /usr/local/bin
+  ansible.builtin.copy:
+    src: /opt/oom-shield/target/release/oom-shield
+    dest: "{{ oom_shield_bin_path }}"
+    mode: '0755'
+    remote_src: yes
+
+- name: Deploy oom-shield systemd service unit
+  ansible.builtin.template:
+    src: oom-shield.service.j2
+    dest: /etc/systemd/system/oom-shield.service
+    mode: '0644'
+
+- name: Enable and start oom-shield eBPF service
+  ansible.builtin.systemd:
+    name: oom-shield
+    enabled: yes
+    state: started
+    daemon_reload: yes

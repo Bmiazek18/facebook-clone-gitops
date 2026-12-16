@@ -1,0 +1,63 @@
+---
+# ==============================================================================
+# Velero Kubernetes Backup & Disaster Recovery Installation
+# ==============================================================================
+
+- name: Check if Velero CLI is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/velero
+  register: velero_installed
+
+- name: Install Velero CLI
+  when: not velero_installed.stat.exists
+  block:
+    - name: Download Velero release tarball
+      ansible.builtin.get_url:
+        url: "https://github.com/vmware-tanzu/velero/releases/download/{{ velero_version }}/velero-{{ velero_version }}-linux-amd64.tar.gz"
+        dest: "/tmp/velero-{{ velero_version }}.tar.gz"
+        mode: '0644'
+
+    - name: Extract Velero binary to /usr/local/bin
+      ansible.builtin.unarchive:
+        src: "/tmp/velero-{{ velero_version }}.tar.gz"
+        dest: "/tmp"
+        remote_src: yes
+
+    - name: Move Velero binary to /usr/local/bin/velero
+      ansible.builtin.copy:
+        src: "/tmp/velero-{{ velero_version }}-linux-amd64/velero"
+        dest: "/usr/local/bin/velero"
+        mode: '0755'
+        remote_src: yes
+
+    - name: Clean up temporary download files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "/tmp/velero-{{ velero_version }}.tar.gz"
+        - "/tmp/velero-{{ velero_version }}-linux-amd64"
+
+- name: Ensure /etc/velero directory exists
+  ansible.builtin.file:
+    path: /etc/velero
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Deploy Velero MinIO/S3 credentials file
+  ansible.builtin.template:
+    src: velero-credentials.j2
+    dest: /etc/velero/credentials-velero
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Deploy Velero automated backup schedule to K3s manifests
+  ansible.builtin.template:
+    src: velero-schedule.yaml.j2
+    dest: /var/lib/rancher/k3s/server/manifests/velero-schedule.yaml
+    owner: root
+    group: root
+    mode: '0644'

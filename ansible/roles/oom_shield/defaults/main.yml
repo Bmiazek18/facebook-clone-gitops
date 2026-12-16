@@ -1,0 +1,7 @@
+---
+enable_oom_shield: true
+oom_shield_bin_path: "/usr/local/bin/oom-shield"
+oom_shield_service_name: "oom-shield"
+oom_shield_interface: "eth0"
+oom_shield_target_cgroup: "/sys/fs/cgroup/kubepods.slice"
+oom_shield_log_level: "info"

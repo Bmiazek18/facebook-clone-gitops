@@ -1,0 +1,49 @@
+---
+- name: Check if Wazuh Agent is already installed
+  ansible.builtin.stat:
+    path: /var/ossec/bin/wazuh-control
+  register: wazuh_agent_installed
+
+- name: Install Wazuh Agent
+  when: not wazuh_agent_installed.stat.exists
+  block:
+    - name: Ensure keyrings directory exists
+      ansible.builtin.file:
+        path: /usr/share/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Import Wazuh GPG repository key
+      ansible.builtin.shell:
+        cmd: "curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import && chmod 644 /usr/share/keyrings/wazuh.gpg"
+      changed_when: false
+
+    - name: Add Wazuh APT repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/wazuh.list
+        mode: '0644'
+        content: "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main\n"
+
+    - name: Install Wazuh Agent package
+      ansible.builtin.apt:
+        name: "wazuh-agent={{ wazuh_agent_version }}"
+        allow_downgrade: yes
+        state: present
+        update_cache: yes
+      environment:
+        WAZUH_MANAGER: "{{ wazuh_server_ip }}"
+
+- name: Deploy K3s-optimized ossec.conf for Wazuh Agent
+  ansible.builtin.template:
+    src: ossec.conf.j2
+    dest: /var/ossec/etc/ossec.conf
+    owner: root
+    group: wazuh
+    mode: '0640'
+  notify: Restart wazuh-agent
+
+- name: Ensure Wazuh Agent service is enabled and started
+  ansible.builtin.systemd:
+    name: wazuh-agent
+    state: started
+    enabled: yes

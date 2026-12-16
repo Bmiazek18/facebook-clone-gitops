@@ -1,0 +1,128 @@
+---
+# ==============================================================================
+# Cilium eBPF CNI & Hubble Observability (Zero-Trust) Installation & Setup
+# ==============================================================================
+
+- name: Check if Cilium CLI is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/cilium
+  register: cilium_cli_bin
+
+- name: Install Cilium CLI
+  when: not cilium_cli_bin.stat.exists
+  block:
+    - name: Download Cilium CLI archive
+      ansible.builtin.get_url:
+        url: "https://github.com/cilium/cilium-cli/releases/download/{{ cilium_cli_version }}/cilium-linux-amd64.tar.gz"
+        dest: "/tmp/cilium-linux-amd64-{{ cilium_cli_version }}.tar.gz"
+        mode: '0644'
+
+    - name: Extract Cilium CLI binary to /usr/local/bin
+      ansible.builtin.unarchive:
+        src: "/tmp/cilium-linux-amd64-{{ cilium_cli_version }}.tar.gz"
+        dest: /usr/local/bin
+        remote_src: yes
+        mode: '0755'
+
+    - name: Clean up temporary Cilium archive
+      ansible.builtin.file:
+        path: "/tmp/cilium-linux-amd64-{{ cilium_cli_version }}.tar.gz"
+        state: absent
+
+- name: Ensure Cilium manifests directory exists
+  ansible.builtin.file:
+    path: "{{ cilium_manifests_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Check if Cilium daemonset is already installed in cluster
+  ansible.builtin.command: /usr/local/bin/k3s kubectl get daemonset cilium -n kube-system --no-headers
+  register: cilium_ds_check
+  failed_when: false
+  changed_when: false
+
+- name: Install Cilium eBPF CNI with WireGuard Encryption and Hubble UI
+  when: cilium_ds_check.rc != 0
+  ansible.builtin.shell:
+    cmd: >
+      /usr/local/bin/cilium install
+      --version {{ cilium_version }}
+      --set kubeProxyReplacement=true
+      --set k8sServiceHost={{ cilium_k8s_service_host }}
+      --set k8sServicePort={{ cilium_k8s_service_port }}
+      --set encryption.enabled={{ cilium_wireguard_encryption | bool | lower }}
+      --set encryption.type=wireguard
+      --set encryption.nodeEncryption=true
+      --set authentication.mutual.spire.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.install.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
+      --set authentication.mutual.spire.trustDomain={{ cilium_spire_trust_domain }}
+      --set l7Proxy={{ cilium_enable_l7_proxy | bool | lower }}
+      --set hubble.enabled={{ cilium_enable_hubble | bool | lower }}
+      --set hubble.relay.enabled=true
+      --set hubble.ui.enabled={{ cilium_enable_hubble_ui | bool | lower }}
+      --set hubble.eventBufferCapacity={{ cilium_hubble_event_buffer_capacity }}
+      --set hubble.metrics.enabled="{dns,drop,tcp,flow,port-distribution,icmp,httpV2:exemplars=true;labelsContext=source_ip\,source_namespace\,source_workload\,destination_ip\,destination_namespace\,destination_workload\,traffic_direction}"
+      --set bpf.ctMapMax={{ cilium_bpf_ct_map_max }}
+      --set bpf.natMapMax={{ cilium_bpf_nat_map_max }}
+      --set bpf.lbMapMax={{ cilium_bpf_lb_map_max }}
+      --set operator.replicas={{ cilium_operator_replicas }}
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Wait for Cilium and BPF components to reach operational status
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/cilium status --wait --wait-duration 5m"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Wait for Kubernetes nodes to transition to Ready state
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/k3s kubectl get nodes --no-headers"
+  register: k3s_node_ready_status
+  until: "'Ready' in k3s_node_ready_status.stdout and 'NotReady' not in k3s_node_ready_status.stdout"
+  retries: 30
+  delay: 5
+  changed_when: false
+
+- name: Deploy Hubble UI NodePort service template
+  when: cilium_enable_hubble_ui | bool
+  ansible.builtin.template:
+    src: hubble-ui-nodeport.yaml.j2
+    dest: "{{ cilium_manifests_dir }}/hubble-ui-nodeport.yaml"
+    mode: '0644'
+
+- name: Apply Hubble UI NodePort service (Port {{ cilium_hubble_ui_nodeport }})
+  when: cilium_enable_hubble_ui | bool
+  ansible.builtin.command: >
+    /usr/local/bin/k3s kubectl apply -f {{ cilium_manifests_dir }}/hubble-ui-nodeport.yaml
+  changed_when: false
+
+- name: Deploy Zero-Trust Cilium Network Policies template
+  when: cilium_enable_zero_trust_policies | bool
+  ansible.builtin.template:
+    src: zero-trust-policies.yaml.j2
+    dest: "{{ cilium_manifests_dir }}/zero-trust-policies.yaml"
+    mode: '0644'
+
+- name: Apply Zero-Trust Cilium Network Policies
+  when: cilium_enable_zero_trust_policies | bool
+  ansible.builtin.command: >
+    /usr/local/bin/k3s kubectl apply -f {{ cilium_manifests_dir }}/zero-trust-policies.yaml
+  changed_when: false
+
+- name: Inspect Cilium and WireGuard status
+  ansible.builtin.shell:
+    cmd: "/usr/local/bin/cilium status"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: cilium_final_status
+  changed_when: false
+
+- name: Display Cilium & Hubble status summary
+  ansible.builtin.debug:
+    msg:
+      - "Cilium eBPF CNI: ACTIVE"
+      - "Cilium Mutual Auth (SPIFFE): {{ cilium_mutual_auth_enabled }}"
+      - "Hubble UI NodePort: http://{{ ansible_host | default('node-ip') }}:{{ cilium_hubble_ui_nodeport }}"
+      - "Zero-Trust Policies Applied: {{ cilium_enable_zero_trust_policies }}"
