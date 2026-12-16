@@ -82,6 +82,12 @@ images:
   swaggerUi:
     repository: swaggerapi/swagger-ui
     tag: "v5.17.14"
+  e2eeKeyService:
+    repository: ghcr.io/bmiazek18/facebook-clone-e2ee-key-service
+    tag: 01405c816640dd7118e9527c6aa590f4f7f5ab21
+  e2eeKeyAuditor:
+    repository: ghcr.io/bmiazek18/facebook-clone-e2ee-key-auditor
+    tag: 01405c816640dd7118e9527c6aa590f4f7f5ab21
 imagePullPolicy: IfNotPresent
 postgresMtls:
   enabled: true

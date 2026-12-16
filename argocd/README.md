@@ -2,10 +2,12 @@
 
 Argo CD czyta ten katalog jako jedną aplikację nadrzędną i wdraża charty z `charts/`.
 
-| Aplikacja | Chart | Publiczny hostname (Cloudflare Tunnel) | Serwis w klastrze |
-| --- | --- | --- | --- |
-| `facebook-frontend` | `charts/frontend` | `lab-bm.com` | `http://facebook-frontend-svc.apps.svc.cluster.local:3000` |
-| `keycloak` | `charts/keycloak` | `auth.lab-bm.com` | `http://keycloak-service.apps.svc.cluster.local:8080` |
-| `facebook-backend` | `charts/backend` | `api.lab-bm.com` | `http://apollo-router.apps.svc.cluster.local:4000` |
+| Hostname (Cloudflare Tunnel) | Docelowy Service w klastrze | Odpowiedzialność Edge |
+| --- | --- | --- |
+| `lab-bm.com` | `http://api-gateway.apps.svc.cluster.local:8080` | Nginx -> `facebook-frontend-svc:3000`; `/graphql` pozostaje Nuxt BFF; `/files/` chronione przez `auth_request` |
+| `graphql.lab-bm.com` | `http://api-gateway.apps.svc.cluster.local:8080` | Nginx auth gate (`X-BFF-Secret` lub `Bearer JWT`) -> `apollo-router.apps.svc.cluster.local:4000` |
+| `api.lab-bm.com`, `auth.lab-bm.com` | `http://api-gateway.apps.svc.cluster.local:8080` | Nginx -> `kong-gateway.apps.svc.cluster.local:8000` -> REST / Keycloak |
+| `upload.lab-bm.com` | `http://api-gateway.apps.svc.cluster.local:8080` | Nginx `auth_request` -> Nuxt, strumień body -> `tusd.apps.svc.cluster.local:1080` |
+| `cdn.lab-bm.com` | `http://nginx-cdn.apps.svc.cluster.local:8098` | cache Nginx -> `imgproxy:8080` -> MinIO |
 
-REST (`/api`) z `userservice` zostaje wewnętrzny. Jeśli będzie potrzebny publicznie, dodaj w tunelu path `/api*` na `http://userservice.apps.svc.cluster.local:8081`.
+Kong (`kong-gateway`) i Apollo Router (`apollo-router`) działają równolegle za Nginxem (`api-gateway`). Kong obsługuje wyłącznie REST/OIDC i nie znajduje się na ścieżce GraphQL.
