@@ -1,55 +1,80 @@
 ---
-- name: Install dependencies required for eBPF runtime
-  ansible.builtin.apt:
-    name:
-      - clang
-      - llvm
-      - libbpf-dev
-      - build-essential
-      - pkg-config
-      - libelf-dev
-    state: present
-    update_cache: yes
-
-- name: Ensure target directory exists for oom-shield
-  ansible.builtin.file:
-    path: /opt/oom-shield
-    state: directory
-    mode: '0755'
-
-- name: Clone standalone oom-shield repository to K3s host
-  ansible.builtin.git:
-    repo: >-
-      {{
-        'https://' + (github_repo_username | urlencode) + ':' + (github_repo_password | urlencode) + '@github.com/Bmiazek18/oom-shield.git'
-        if (github_repo_username is defined and github_repo_username | length > 0 and github_repo_password is defined and github_repo_password | length > 0)
-        else 'https://github.com/Bmiazek18/oom-shield.git'
-      }}
-    dest: /opt/oom-shield
-    version: main
-    force: yes
-
-- name: Build oom-shield release binary on target node
+- name: Download pre-built oom-shield binary from GitHub Release
   ansible.builtin.shell:
     cmd: |
-      if command -v cargo >/dev/null 2>&1; then
-        cargo build --release --manifest-path /opt/oom-shield/Cargo.toml
-      elif [ -f "$HOME/.cargo/bin/cargo" ]; then
-        "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
-      else
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-        "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
+      set -euo pipefail
+      AUTH_HEADER=()
+      if [ -n "${GH_TOKEN:-}" ]; then
+        AUTH_HEADER=(-H "Authorization: Bearer ${GH_TOKEN}")
       fi
+      ASSET_URL=$(curl -fsSL "${AUTH_HEADER[@]}" \
+        "https://api.github.com/repos/Bmiazek18/oom-shield/releases/tags/latest" \
+        | python3 -c "import sys,json; assets=json.load(sys.stdin).get('assets',[]); print(next((a['url'] for a in assets if a['name']=='oom-shield-linux-amd64'), ''))")
+      test -n "$ASSET_URL"
+      curl -fsSL -L "${AUTH_HEADER[@]}" -H "Accept: application/octet-stream" \
+        "$ASSET_URL" -o "{{ oom_shield_bin_path }}"
+      chmod 0755 "{{ oom_shield_bin_path }}"
   args:
     executable: /bin/bash
-  changed_when: true
+  environment:
+    GH_TOKEN: "{{ github_repo_password | default('') }}"
+  register: oom_shield_release_dl
+  ignore_errors: yes
 
-- name: Install oom-shield binary to /usr/local/bin
-  ansible.builtin.copy:
-    src: /opt/oom-shield/target/release/oom-shield
-    dest: "{{ oom_shield_bin_path }}"
-    mode: '0755'
-    remote_src: yes
+- name: Fallback - build oom-shield from source if release binary unavailable
+  when: oom_shield_release_dl.rc != 0
+  block:
+    - name: Install dependencies required to build eBPF binary
+      ansible.builtin.apt:
+        name:
+          - clang
+          - llvm
+          - libbpf-dev
+          - build-essential
+          - pkg-config
+          - libelf-dev
+        state: present
+        update_cache: yes
+
+    - name: Ensure target directory exists for oom-shield
+      ansible.builtin.file:
+        path: /opt/oom-shield
+        state: directory
+        mode: '0755'
+
+    - name: Clone standalone oom-shield repository to K3s host
+      ansible.builtin.git:
+        repo: >-
+          {{
+            'https://' + (github_repo_username | urlencode) + ':' + (github_repo_password | urlencode) + '@github.com/Bmiazek18/oom-shield.git'
+            if (github_repo_username is defined and github_repo_username | length > 0 and github_repo_password is defined and github_repo_password | length > 0)
+            else 'https://github.com/Bmiazek18/oom-shield.git'
+          }}
+        dest: /opt/oom-shield
+        version: main
+        force: yes
+
+    - name: Build oom-shield release binary on target node
+      ansible.builtin.shell:
+        cmd: |
+          if command -v cargo >/dev/null 2>&1; then
+            cargo build --release --manifest-path /opt/oom-shield/Cargo.toml
+          elif [ -f "$HOME/.cargo/bin/cargo" ]; then
+            "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
+          else
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+            "$HOME/.cargo/bin/cargo" build --release --manifest-path /opt/oom-shield/Cargo.toml
+          fi
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Install oom-shield binary to /usr/local/bin
+      ansible.builtin.copy:
+        src: /opt/oom-shield/target/release/oom-shield
+        dest: "{{ oom_shield_bin_path }}"
+        mode: '0755'
+        remote_src: yes
 
 - name: Deploy oom-shield systemd service unit
   ansible.builtin.template:
