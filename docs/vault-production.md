@@ -71,47 +71,26 @@ ESO uses this short-lived, read-only identity. App pods do not receive Vault's r
 
 ## Set up human login with Microsoft Entra ID
 
-The root token is only used for initial setup. For daily access, use the OIDC role configured by scripts/configure-vault-entra-oidc.ps1. It grants one Entra user access to the three application secret records, without permission to change Vault auth or policies.
+The root token is only used for initial setup. For daily access, use the OIDC role configured by `scripts/configure-vault-entra-oidc.sh`. It grants one Entra user access to the three application secret records, without permission to change Vault auth or policies.
 
 1. In Microsoft Entra, create a single-tenant app registration for Vault.
 2. Add these redirect URIs to the registration:
    - Web: https://localhost:8200/ui/vault/auth/oidc/oidc/callback
    - Mobile and desktop: http://localhost:8250/oidc/callback
 3. Create a client secret for the app. Copy its value; the setup script prompts for it without echoing it and writes it briefly to a temporary file before sending it to Vault.
-4. After the Vault certificate has renewed with the localhost name, start a port-forward in one PowerShell window:
+4. After the Vault certificate has renewed with the localhost name, start a port-forward in one terminal:
 
-   ~~~powershell
+   ~~~bash
    kubectl port-forward -n apps svc/vault-api 8200:8200
    ~~~
 
-5. In another PowerShell window, download the public Vault CA certificate and configure OIDC. Substitute the tenant ID, app client ID, and the exact Entra preferred_username for your account:
-
-   ~~~powershell
-   $encodedCa = kubectl get secret vault-ca -n apps -o jsonpath="{.data.tls\.crt}"
-   [IO.File]::WriteAllBytes("$PWD\vault-ca.crt", [Convert]::FromBase64String($encodedCa))
-   Import-Certificate -FilePath "$PWD\vault-ca.crt" -CertStoreLocation Cert:\CurrentUser\Root
-   $oidcParams = @{
-     TenantId = "<tenant-guid>"
-     ClientId = "<application-guid>"
-     UserPrincipalName = "<your-Entra-sign-in-name>"
-     CaCertificate = "$PWD\vault-ca.crt"
-   }
-   .\scripts\configure-vault-entra-oidc.ps1 @oidcParams
-   ~~~
-
-If you prefer Bash (Linux, WSL, or Git Bash), keep the port-forward running and run this from the GitOps repository root:
+5. In another terminal, run the OIDC setup script from the GitOps repository root:
 
    ~~~bash
    bash scripts/configure-vault-entra-oidc.sh
    ~~~
 
-The Bash script asks for the tenant ID, app client ID, Entra sign-in name, root token, and client secret. It retrieves the public CA certificate into the ignored local file vault-ca.crt and uses a temporary file only while sending the client secret to Vault. On Windows, trust the CA for browser sign-in with PowerShell:
-
-   ~~~powershell
-   Import-Certificate -FilePath "$PWD\vault-ca.crt" -CertStoreLocation Cert:\CurrentUser\Root
-   ~~~
-
-The script asks for the initial root token and Entra client secret as hidden input. It creates a read/write policy for the application's runtime secret records and binds it to the specified Entra user. Do not put the client secret, root token, or API keys in GitHub Actions variables or commit them.
+The script asks for the tenant ID, app client ID, Entra sign-in name, root token, and client secret. It retrieves the public CA certificate into the ignored local file `vault-ca.crt` and uses a temporary file only while sending the client secret to Vault. It creates a read/write policy for the application's runtime secret records and binds it to the specified Entra user. Do not put the client secret, root token, or API keys in GitHub Actions variables or commit them.
 
 To sign in later, start the same port-forward, open https://localhost:8200/ui, select OIDC, and enter role entra-user. ESO continues to use Kubernetes authentication; this human login does not change application access.
 
