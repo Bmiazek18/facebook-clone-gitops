@@ -10,7 +10,7 @@ enable_gpu_passthrough: true
 # ==========================================
 # K3s & Containerd
 # ==========================================
-k3s_version: "v1.28.9+k3s1"
+k3s_version: "v1.37.3+k3s1"
 
 # ==========================================
 # GitOps & Application Tokens (override in vault or vars)
@@ -26,29 +26,29 @@ github_repo_password: ""
 enable_wazuh: true
 enable_wazuh_agent: true
 wazuh_server_ip: "192.168.1.210"
-wazuh_version: "4.9"
+wazuh_version: "4.14"
 wazuh_indexer_heap_mb: 1200
 
 # ==========================================
 # Falco eBPF Runtime Security
 # ==========================================
 enable_falco: true
-falco_version: "0.38.2"
+falco_version: "0.45.2"
 falco_driver: "modern_ebpf"
 
 # ==========================================
 # Velero Kubernetes Backup & Disaster Recovery
 # ==========================================
 enable_velero: true
-velero_version: "v1.14.0"
+velero_version: "v1.19.0"
 velero_s3_bucket: "k3s-cluster-backups"
 
 # ==========================================
 # Cilium eBPF CNI & Hubble Observability (Zero-Trust)
 # ==========================================
 enable_cilium: true
-cilium_cli_version: "v0.16.20"
-cilium_version: "1.16.3"
+cilium_cli_version: "v0.20.3"
+cilium_version: "1.20.5"
 cilium_wireguard_encryption: true
 cilium_kube_proxy_replacement: true
 cilium_hubble_ui_nodeport: 31235

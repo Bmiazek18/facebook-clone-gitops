@@ -1,5 +1,5 @@
 ---
-k3s_version: "v1.28.9+k3s1"
+k3s_version: "v1.37.3+k3s1"
 k3s_enable_cilium: true
 k3s_flannel_backend: "none"
 k3s_disable_network_policy: true

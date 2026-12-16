@@ -3,8 +3,8 @@
 # Cilium eBPF CNI & Hubble Observability Role Defaults
 # ==============================================================================
 
-cilium_cli_version: "v0.16.20"
-cilium_version: "1.16.3"
+cilium_cli_version: "v0.20.3"
+cilium_version: "1.20.5"
 cilium_wireguard_encryption: true
 cilium_mutual_auth_enabled: true
 cilium_spire_trust_domain: "spiffe.cilium"
