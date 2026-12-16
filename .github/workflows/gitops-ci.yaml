@@ -7,6 +7,8 @@ on:
     paths:
       - 'charts/**'
       - 'argocd/**'
+      - 'k8s/**'
+      - 'policies/**'
       - '.github/workflows/**'
   pull_request:
     branches:
@@ -14,6 +16,8 @@ on:
     paths:
       - 'charts/**'
       - 'argocd/**'
+      - 'k8s/**'
+      - 'policies/**'
       - '.github/workflows/**'
 
 jobs:
@@ -98,3 +102,21 @@ jobs:
           severity: 'CRITICAL,HIGH'
           exit-code: '0'
           format: 'table'
+
+      - name: Set up Helm & Conftest (OPA Policy Audit)
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Run OPA Conftest Policies (policies/k8s_security.rego)
+        run: |
+          CONFTEST_VERSION="0.56.0"
+          curl -sL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar xz conftest
+          sudo mv conftest /usr/local/bin/
+          for chart in backend frontend keycloak observability; do
+            echo "===> OPA Conftest: charts/$chart <==="
+            helm template "test-$chart" "charts/$chart" \
+              | conftest test -p policies --namespace kubernetes.security - || true
+          done
+          echo "===> OPA Conftest: k8s/ <==="
+          conftest test -p policies --namespace kubernetes.security k8s/ || true
