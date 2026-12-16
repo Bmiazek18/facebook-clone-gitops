@@ -17,7 +17,7 @@ facebook-clone-gitops/
 │       ├── proxmox_gpu/    # Proxmox GPU passthrough configuration
 │       └── oom_shield/     # Systemd deployment for eBPF OOM-Shield daemon
 ├── azure/                  # Azure Bicep templates (e.g. e2ee-key-auditor)
-├── k8s/                    # Cluster-level K8s manifests (gRPC mTLS certs, media CDN, Pyroscope eBPF, seed job)
+├── k8s/                    # Cluster-level K8s manifests (media CDN, Pyroscope eBPF DaemonSet)
 ├── argocd/                 # Argo CD Application & AppProject definitions
 ├── charts/                 # Helm charts for platform services & edge gateways
 ├── scripts/                # Cluster automation & validation helpers
@@ -27,7 +27,7 @@ facebook-clone-gitops/
 ## Key Engineering Highlights
 
 - **GitOps Delivery (Argo CD):** Declarative cluster state in `argocd/` and `charts/` with automated sync and drift detection.
-- **Zero-Trust & Runtime Security:** Cilium eBPF network policies, SPIFFE/mTLS (`k8s/grpc-mtls-certs.yaml`), Falco runtime threat detection, and K3s audit policies.
+- **Zero-Trust & Runtime Security:** Cilium eBPF network policies, cert-manager gRPC mTLS PKI (`charts/backend/templates/grpc-mtls-pki.yaml`), Falco runtime threat detection, and K3s audit policies.
 - **Infrastructure as Code (Terraform + Ansible):** End-to-end automated provisioning via `deploy.sh` and `.github/workflows/infra-pipeline.yml` (Proxmox -> K3s -> Cilium -> Argo CD -> GPU/Wazuh).
 - **Observability & Continuous Profiling:** Pyroscope eBPF DaemonSet (`k8s/pyroscope-ebpf-daemonset.yaml`), OpenTelemetry, Prometheus, Grafana, Loki, and Tempo integration.
 
