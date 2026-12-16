@@ -18,6 +18,7 @@ spec:
     - "https://nvidia.github.io/k8s-device-plugin"
     - "https://stakater.github.io/stakater-charts"
     - "https://argoproj.github.io/argo-helm"
+    - "https://charts.chaos-mesh.org"
     - "https://github.com/Bmiazek18/facebook-clone-gitops.git"
   destinations:
     - server: "https://kubernetes.default.svc"
@@ -42,6 +43,8 @@ spec:
       namespace: "argocd"
     - server: "https://kubernetes.default.svc"
       namespace: "argo-rollouts"
+    - server: "https://kubernetes.default.svc"
+      namespace: "chaos-mesh"
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"

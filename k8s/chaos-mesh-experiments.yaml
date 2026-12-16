@@ -1,0 +1,41 @@
+# On-demand Chaos Mesh experiments (NOT auto-synced by Argo CD).
+# Apply manually when testing cluster resilience:
+#   kubectl apply -f k8s/chaos-mesh-experiments.yaml
+#   kubectl delete -f k8s/chaos-mesh-experiments.yaml
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: feed-to-redis-latency
+  namespace: apps
+spec:
+  action: delay
+  mode: one
+  selector:
+    namespaces:
+      - apps
+    labelSelectors:
+      app: feed-service
+  delay:
+    latency: "200ms"
+    correlation: "25"
+    jitter: "50ms"
+  duration: "60s"
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: recommend-memory-pressure
+  namespace: apps
+spec:
+  mode: one
+  selector:
+    namespaces:
+      - apps
+    labelSelectors:
+      app: recommend-service
+  stressors:
+    memory:
+      workers: 2
+      size: "512MB"
+  duration: "45s"

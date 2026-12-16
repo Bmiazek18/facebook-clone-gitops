@@ -7,5 +7,6 @@ resources:
   - keycloak.yaml
   - frontend.yaml
   - applicationset.yaml
+  - chaos-mesh.yaml
 
 
