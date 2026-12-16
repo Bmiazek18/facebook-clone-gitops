@@ -26,3 +26,7 @@ cilium_bpf_ct_map_max: 131072
 cilium_bpf_nat_map_max: 65536
 cilium_bpf_lb_map_max: 32768
 cilium_hubble_event_buffer_capacity: 2048
+
+# eBPF Datapath & Socket-Level Acceleration (bypasses host iptables for local/gRPC traffic)
+cilium_bpf_host_legacy_routing: false
+cilium_socket_lb_enabled: true

@@ -65,6 +65,8 @@
       --set bpf.ctMapMax={{ cilium_bpf_ct_map_max }}
       --set bpf.natMapMax={{ cilium_bpf_nat_map_max }}
       --set bpf.lbMapMax={{ cilium_bpf_lb_map_max }}
+      --set bpf.hostLegacyRouting={{ cilium_bpf_host_legacy_routing | bool | lower }}
+      --set socketLB.enabled={{ cilium_socket_lb_enabled | bool | lower }}
       --set operator.replicas={{ cilium_operator_replicas }}
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
