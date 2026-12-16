@@ -17,7 +17,7 @@ facebook-clone-gitops/
 │       ├── proxmox_gpu/    # Proxmox GPU passthrough configuration
 │       └── oom_shield/     # Systemd deployment for eBPF OOM-Shield daemon
 ├── azure/                  # Azure Bicep templates (e.g. e2ee-key-auditor)
-├── k8s/                    # Cluster-level K8s manifests (media CDN, Pyroscope eBPF DaemonSet)
+├── k8s/                    # Cluster-level K8s manifests (media CDN, Pyroscope eBPF, LinkGuard BPF LSM DaemonSet)
 ├── argocd/                 # Argo CD Application & AppProject definitions
 ├── charts/                 # Helm charts for platform services & edge gateways
 ├── scripts/                # Cluster automation & validation helpers
