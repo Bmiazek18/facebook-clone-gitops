@@ -2,3 +2,4 @@
 .DS_Store
 *.asm
 /vault-ca.crt
+ansible/inventory.ini
