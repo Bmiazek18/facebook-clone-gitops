@@ -143,7 +143,7 @@ jobs:
         run: |
           cd terraform
           terraform plan \
-            -var "proxmox_password=${{ secrets.PROXMOX_PASSWORD }}" \
+            -var "proxmox_api_token=${{ secrets.PROXMOX_API_TOKEN }}" \
             -var "container_root_password=${{ secrets.CONTAINER_ROOT_PASSWORD }}" \
             -var "cloudflare_tunnel_token=${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}" \
             -var "github_repo_username=${{ secrets.GH_REPO_USERNAME }}" \
@@ -154,7 +154,7 @@ jobs:
         run: |
           cd terraform
           terraform apply -auto-approve \
-            -var "proxmox_password=${{ secrets.PROXMOX_PASSWORD }}" \
+            -var "proxmox_api_token=${{ secrets.PROXMOX_API_TOKEN }}" \
             -var "container_root_password=${{ secrets.CONTAINER_ROOT_PASSWORD }}" \
             -var "cloudflare_tunnel_token=${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}" \
             -var "github_repo_username=${{ secrets.GH_REPO_USERNAME }}" \
