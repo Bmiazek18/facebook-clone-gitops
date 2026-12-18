@@ -3,8 +3,8 @@
 # =========================================================================
 # Setup:
 # 1. In Cloudflare Dashboard -> R2 Object Storage:
-#    - Create a private bucket named "terraform-state"
-#    - Create an R2 API Token (Object Read & Write for "terraform-state")
+#    - Create a private bucket named "homelab-terraform-state"
+#    - Create an R2 API Token (Object Read & Write for "homelab-terraform-state")
 # 2. Copy this file: cp backend.tf.example backend.tf
 # 3. Replace <CLOUDFLARE_ACCOUNT_ID> below with your Cloudflare Account ID
 # 4. Export R2 credentials in your shell:
@@ -14,7 +14,7 @@
 
 terraform {
   backend "s3" {
-    bucket = "terraform-state"
+    bucket = "homelab-terraform-state"
     key    = "homelab/k3s-platform.tfstate"
     region = "auto"
 
