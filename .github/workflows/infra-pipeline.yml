@@ -142,7 +142,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'plan') }}
         run: |
           cd terraform
-          terraform plan \
+          terraform plan -input=false \
             -var "proxmox_api_token=${{ secrets.PROXMOX_API_TOKEN }}" \
             -var "container_root_password=${{ secrets.CONTAINER_ROOT_PASSWORD }}" \
             -var "cloudflare_tunnel_token=${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}" \
@@ -153,7 +153,7 @@ jobs:
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply') }}
         run: |
           cd terraform
-          terraform apply -auto-approve \
+          terraform apply -input=false -auto-approve \
             -var "proxmox_api_token=${{ secrets.PROXMOX_API_TOKEN }}" \
             -var "container_root_password=${{ secrets.CONTAINER_ROOT_PASSWORD }}" \
             -var "cloudflare_tunnel_token=${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}" \

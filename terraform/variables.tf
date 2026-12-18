@@ -1,6 +1,7 @@
 variable "proxmox_endpoint" {
   type        = string
   description = "Proxmox API endpoint URL"
+  default     = "https://192.168.1.2:8006/"
 }
 
 variable "proxmox_api_token" {
