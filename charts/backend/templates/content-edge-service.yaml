@@ -28,7 +28,7 @@ spec:
       containers:
         - name: content-edge-service
           image: "{{ .Values.images.contentEdgeService.repository }}:{{ .Values.images.contentEdgeService.tag }}"
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ .Values.images.contentEdgeService.pullPolicy | default .Values.imagePullPolicy }}
           ports:
             - name: http
               containerPort: 8084

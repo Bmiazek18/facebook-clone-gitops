@@ -1,6 +1,6 @@
 apiVersion: v2
 name: facebook-clone-backend
-description: Helm Chart dla mikroserwisów backendu i Apollo Router
+description: Helm chart for backend microservices, gateways, and Apollo Router
 type: application
 version: 0.1.0
 appVersion: "1.0.0"

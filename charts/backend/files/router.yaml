@@ -7,16 +7,7 @@ cors:
   allow_credentials: true
   policies:
     - origins:
-        - "https://studio.apollographql.com"
-        - "https://sandbox.embed.apollographql.com"
-        - "https://embed.apollographql.com"
-        - "http://localhost:8090"
-        - "http://127.0.0.1:8090"
-        - "http://localhost:4000"
-        - "http://127.0.0.1:4000"
-        - "http://localhost:3000"
-        - "http://localhost:8080"
-        - "https://facebook-clone.local"
+        - "https://lab-bm.com"
 
 sandbox:
   enabled: "${env.APOLLO_SANDBOX_ENABLED:-false}"

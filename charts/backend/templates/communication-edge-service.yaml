@@ -28,7 +28,7 @@ spec:
       containers:
         - name: communication-edge-service
           image: "{{ .Values.images.communicationEdgeService.repository }}:{{ .Values.images.communicationEdgeService.tag }}"
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ .Values.images.communicationEdgeService.pullPolicy | default .Values.imagePullPolicy }}
           ports:
             - name: http
               containerPort: 8085
