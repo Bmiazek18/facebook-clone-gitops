@@ -89,10 +89,6 @@ data:
             zone swagger_ui 32k;
             server swagger-ui.apps.svc.cluster.local:8080 resolve max_fails=3 fail_timeout=10s;
         }
-        upstream hubble-ui-upstream {
-            zone hubble_ui 32k;
-            server hubble-ui.kube-system.svc.cluster.local:80 resolve max_fails=3 fail_timeout=10s;
-        }
 
         # Main browser origin: Nuxt BFF handles pages and same-origin /graphql.
         server {
@@ -293,7 +289,8 @@ data:
             listen 8080;
             server_name hubble.lab-bm.com hubble.lab.com hubble.localhost;
             location / {
-                proxy_pass http://hubble-ui-upstream/;
+                set $hubble_ui_backend http://hubble-ui.kube-system.svc.cluster.local:80;
+                proxy_pass $hubble_ui_backend;
                 proxy_http_version 1.1;
                 proxy_set_header Host $http_host;
                 proxy_set_header X-Real-IP $remote_addr;

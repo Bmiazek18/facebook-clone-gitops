@@ -187,12 +187,15 @@ data:
         send_batch_size: 1024
 
 
+    connectors:
+
       # ======================================================
       # SPANMETRICS (Automatyczne metryki RED wyliczane z Traces)
       # ======================================================
       spanmetrics:
-        metrics_exporter: prometheus
-        latency_histogram_buckets: [10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s]
+        histogram:
+          explicit:
+            buckets: [10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s]
         dimensions:
           - name: http.status_code
           - name: http.method
@@ -283,11 +286,11 @@ data:
             - memory_limiter
             - k8sattributes
             - resource
-            - spanmetrics
             - batch
 
           exporters:
             - otlp_grpc/tempo
+            - spanmetrics
 
 
         # ====================================================
@@ -298,6 +301,7 @@ data:
           receivers:
             - otlp
             - prometheus
+            - spanmetrics
 
           processors:
             - memory_limiter
