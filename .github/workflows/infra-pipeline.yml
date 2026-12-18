@@ -53,7 +53,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.10.x"
+          terraform_version: "1.17.x"
 
       - name: Check Terraform Formatting
         run: |
@@ -111,12 +111,12 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.10.x"
+          terraform_version: "1.17.x"
 
       - name: Terraform Init
         run: |
           cd terraform
-          terraform init
+          terraform init -backend-config="endpoints={s3=\"${{ secrets.R2_ENDPOINT }}\"}"
 
       - name: Terraform Plan
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'plan') }}
