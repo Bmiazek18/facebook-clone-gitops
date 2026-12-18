@@ -4,3 +4,9 @@
     name: wazuh-agent
     state: restarted
     daemon_reload: yes
+
+- name: Restart clamav-daemon
+  ansible.builtin.systemd:
+    name: clamav-daemon
+    state: restarted
+    daemon_reload: yes

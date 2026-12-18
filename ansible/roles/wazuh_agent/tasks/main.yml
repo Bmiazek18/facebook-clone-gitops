@@ -47,3 +47,61 @@
     name: wazuh-agent
     state: started
     enabled: yes
+
+- name: Configure ClamAV and Wazuh Active Response integration
+  when: wazuh_clamav_enabled | bool
+  block:
+    - name: Install ClamAV daemon and jq for Wazuh Active Response
+      ansible.builtin.apt:
+        name:
+          - clamav
+          - clamav-daemon
+          - jq
+        state: present
+        update_cache: yes
+
+    - name: Enable syslog logging in /etc/clamav/clamd.conf
+      ansible.builtin.lineinfile:
+        path: /etc/clamav/clamd.conf
+        regexp: '^#?\s*LogSyslog\b'
+        line: 'LogSyslog true'
+        state: present
+      notify: Restart clamav-daemon
+
+    - name: Ensure clamav-freshclam service is enabled and started
+      ansible.builtin.systemd:
+        name: clamav-freshclam
+        state: started
+        enabled: yes
+
+    - name: Check if ClamAV signature database exists
+      ansible.builtin.stat:
+        path: /var/lib/clamav/main.cvd
+      register: clamav_main_cvd
+
+    - name: Check if ClamAV incremental signature database exists
+      ansible.builtin.stat:
+        path: /var/lib/clamav/main.cld
+      register: clamav_main_cld
+
+    - name: Run initial freshclam update if signature database is missing
+      when: not clamav_main_cvd.stat.exists and not clamav_main_cld.stat.exists
+      ansible.builtin.command:
+        cmd: freshclam
+      register: freshclam_init
+      changed_when: freshclam_init.rc == 0
+      failed_when: false
+
+    - name: Ensure clamav-daemon service is enabled and started
+      ansible.builtin.systemd:
+        name: clamav-daemon
+        state: started
+        enabled: yes
+
+    - name: Deploy Wazuh Active Response script for ClamAV FIM scanning
+      ansible.builtin.template:
+        src: clamav-scan.sh.j2
+        dest: /var/ossec/active-response/bin/clamav-scan.sh
+        owner: root
+        group: wazuh
+        mode: '0750'

@@ -62,6 +62,21 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+            - name: CLAMAV_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: CLAMAV_ENABLED
+            - name: CLAMAV_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: CLAMAV_HOST
+            - name: CLAMAV_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: CLAMAV_PORT
           livenessProbe:
             httpGet:
               path: /health

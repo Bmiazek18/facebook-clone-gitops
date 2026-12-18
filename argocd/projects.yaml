@@ -85,7 +85,6 @@ spec:
   destinations:
     - server: "https://kubernetes.default.svc"
       namespace: "apps"
-  # Hard lockdown: App developers cannot create cluster-scoped roles/storage
   clusterResourceWhitelist:
     - group: "rbac.authorization.k8s.io"
       kind: "ClusterRole"

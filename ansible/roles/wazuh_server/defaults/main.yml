@@ -15,3 +15,7 @@ enable_wazuh_active_response: true
 wazuh_active_response_level: 10
 wazuh_active_response_timeout: 600
 
+# ClamAV FIM Active Response on Wazuh Manager
+wazuh_clamav_active_response_enabled: true
+wazuh_clamav_rules_id: "550,554"
+

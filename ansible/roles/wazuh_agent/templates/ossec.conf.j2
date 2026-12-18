@@ -43,6 +43,12 @@
     <directories check_all="yes" realtime="yes">/root/.ssh</directories>
     <directories check_all="yes" realtime="yes">/var/lib/rancher/k3s/server/cred</directories>
     <directories check_all="yes" realtime="yes">/var/lib/rancher/k3s/server/tls</directories>
+{% if wazuh_clamav_enabled | bool and wazuh_clamav_fim_paths | length > 0 %}
+    <!-- Additional real-time paths for ClamAV Active Response scanning -->
+{% for path in wazuh_clamav_fim_paths %}
+    <directories check_all="yes" realtime="yes">{{ path }}</directories>
+{% endfor %}
+{% endif %}
 
     <!-- Standard system directories -->
     <directories check_all="yes">/boot</directories>

@@ -359,6 +359,9 @@ spec:
         - podSelector:
             matchLabels:
               app: seed-data
+        - podSelector:
+            matchLabels:
+              app: minio-clamav-scanner
       ports:
         - protocol: TCP
           port: 9000
@@ -511,7 +514,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: ["userservice", "feedservice", "chat-service", "video-abr-service", "linkguard-worker"]
+                values: ["userservice", "feedservice", "chat-service", "video-abr-service", "linkguard-worker", "minio-clamav-scanner"]
       ports:
         - protocol: TCP
           port: 3310

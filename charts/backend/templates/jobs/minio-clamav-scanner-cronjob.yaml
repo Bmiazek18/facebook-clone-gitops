@@ -1,0 +1,146 @@
+{{- if (.Values.minioClamavScanner).enabled | default true }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: minio-clamav-scanner
+  namespace: {{ .Release.Namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  labels:
+    app: minio-clamav-scanner
+    app.kubernetes.io/name: minio-clamav-scanner
+    app.kubernetes.io/part-of: facebook-clone
+spec:
+  schedule: {{ (.Values.minioClamavScanner).schedule | default "*/10 * * * *" | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 540
+      template:
+        metadata:
+          labels:
+            app: minio-clamav-scanner
+        spec:
+          serviceAccountName: minio-clamav-scanner-sa
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: mc-bin
+              hostPath:
+                path: /usr/local/bin/mc
+                type: File
+            - name: tmp-scan
+              emptyDir:
+                sizeLimit: 512Mi
+          containers:
+            - name: scanner
+              image: "{{ .Values.images.clamav.repository | default "clamav/clamav" }}:{{ .Values.images.clamav.tag | default "1.4" }}"
+              imagePullPolicy: {{ .Values.imagePullPolicy | default "IfNotPresent" }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 300m
+                  memory: 256Mi
+              volumeMounts:
+                - name: mc-bin
+                  mountPath: /usr/local/bin/mc
+                  readOnly: true
+                - name: tmp-scan
+                  mountPath: /tmp
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: MINIO_URL
+                  valueFrom:
+                    configMapKeyRef:
+                      name: backend-runtime-config
+                      key: MINIO_URL
+                - name: CLAMAV_HOST
+                  valueFrom:
+                    configMapKeyRef:
+                      name: backend-runtime-config
+                      key: CLAMAV_HOST
+                - name: CLAMAV_PORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: backend-runtime-config
+                      key: CLAMAV_PORT
+                - name: MINIO_APP_ACCESS_KEY
+                  value: {{ .Values.secrets.MINIO_ACCESS_KEY | default "facebook_app" | quote }}
+                - name: MINIO_APP_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: backend-runtime-secrets
+                      key: MINIO_SECRET_KEY
+                - name: SCAN_BUCKETS
+                  value: {{ (.Values.minioClamavScanner).buckets | default "poczekalnia avatars posts reels feed-uploads group-media chat-media" | quote }}
+                - name: SCAN_WINDOW
+                  value: {{ (.Values.minioClamavScanner).scanWindow | default "15m" | quote }}
+                - name: QUARANTINE_BUCKET
+                  value: {{ (.Values.minioClamavScanner).quarantineBucket | default "quarantine" | quote }}
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  : "${MINIO_APP_SECRET_KEY:?Vault secret MINIO_SECRET_KEY is missing}"
+
+                  cat <<EOF > /tmp/clamd.conf
+                  TCPSocket ${CLAMAV_PORT}
+                  TCPAddr ${CLAMAV_HOST}
+                  EOF
+
+                  mc alias set myminio "${MINIO_URL}" "${MINIO_APP_ACCESS_KEY}" "${MINIO_APP_SECRET_KEY}" >/dev/null
+
+                  scanned=0
+                  infected=0
+
+                  for bucket in ${SCAN_BUCKETS}; do
+                    mc ls "myminio/${bucket}" >/dev/null 2>&1 || continue
+
+                    mc find "myminio/${bucket}" --newer-than "${SCAN_WINDOW}" 2>/dev/null | while IFS= read -r obj_path; do
+                      [ -z "${obj_path}" ] && continue
+                      rel_path="${obj_path#myminio/${bucket}/}"
+
+                      if ! mc cp --quiet "${obj_path}" /tmp/scan_target 2>/dev/null; then
+                        rm -f /tmp/scan_target
+                        continue
+                      fi
+
+                      scanned=$((scanned + 1))
+                      set +e
+                      scan_out=$(/usr/bin/clamdscan --config-file=/tmp/clamd.conf --stream --no-summary /tmp/scan_target 2>&1)
+                      scan_rc=$?
+                      set -e
+
+                      if [ "${scan_rc}" -eq 1 ]; then
+                        infected=$((infected + 1))
+                        echo "[CLAMAV-ALERT] Infected object ${obj_path} -> moving to myminio/${QUARANTINE_BUCKET}/${bucket}/${rel_path}: ${scan_out}"
+                        mc mv --quiet "${obj_path}" "myminio/${QUARANTINE_BUCKET}/${bucket}/${rel_path}" || true
+                      elif [ "${scan_rc}" -ne 0 ]; then
+                        echo "[CLAMAV-WARN] Scan error (rc=${scan_rc}) for ${obj_path}: ${scan_out}"
+                      fi
+
+                      rm -f /tmp/scan_target
+                    done
+                  done
+
+                  echo "[CLAMAV-SCAN] Completed MinIO scan window=${SCAN_WINDOW}"
+{{- end }}

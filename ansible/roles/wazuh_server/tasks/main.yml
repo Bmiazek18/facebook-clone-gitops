@@ -91,6 +91,26 @@
     mode: '0640'
   notify: Restart wazuh-manager
 
+- name: Configure ClamAV FIM Active Response in Wazuh Manager ossec.conf
+  when: wazuh_clamav_active_response_enabled | bool
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '</ossec_config>'
+    marker: "  <!-- {mark} ANSIBLE MANAGED CLAMAV ACTIVE RESPONSE -->"
+    block: |2
+        <command>
+          <name>clamav-scan</name>
+          <executable>clamav-scan.sh</executable>
+          <timeout_allowed>no</timeout_allowed>
+        </command>
+
+        <active-response>
+          <command>clamav-scan</command>
+          <location>local</location>
+          <rules_id>{{ wazuh_clamav_rules_id }}</rules_id>
+        </active-response>
+  notify: Restart wazuh-manager
+
 - name: Check for generated Wazuh passwords file
   ansible.builtin.stat:
     path: "{{ wazuh_admin_password_file }}"

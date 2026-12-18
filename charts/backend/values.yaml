@@ -143,6 +143,13 @@ config:
   CLAMAV_HOST: "clamav"
   CLAMAV_PORT: "3310"
   SENTRY_ENVIRONMENT: production
+
+minioClamavScanner:
+  enabled: true
+  schedule: "*/10 * * * *"
+  scanWindow: "15m"
+  buckets: "poczekalnia avatars posts reels feed-uploads group-media chat-media"
+  quarantineBucket: "quarantine"
 secrets:
   # All passwords are cryptographically generated and securely managed in HashiCorp Vault.
   # External Secrets Operator (ESO) automatically synchronizes them into backend-runtime-secrets.

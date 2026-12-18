@@ -2,3 +2,9 @@
 wazuh_server_ip: "192.168.1.210"
 wazuh_agent_version: "4.14.11-1"
 wazuh_agent_group: "default"
+
+# ClamAV FIM + Active Response integration
+wazuh_clamav_enabled: true
+wazuh_clamav_remove_infected: false
+wazuh_clamav_fim_paths: []
+
