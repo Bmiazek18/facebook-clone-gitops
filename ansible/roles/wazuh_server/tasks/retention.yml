@@ -79,3 +79,19 @@
   loop: "{{ wazuh_whitelist_subnets }}"
   notify: Restart wazuh-manager
   failed_when: false
+
+- name: Configure Wazuh Active Response (firewall-drop) in ossec.conf
+  when: enable_wazuh_active_response | default(true) | bool
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '</ossec_config>'
+    marker: '  <!-- {mark} ANSIBLE MANAGED WAZUH ACTIVE RESPONSE -->'
+    block: |2
+        <active-response>
+          <command>firewall-drop</command>
+          <location>local</location>
+          <level>{{ wazuh_active_response_level }}</level>
+          <timeout>{{ wazuh_active_response_timeout }}</timeout>
+        </active-response>
+  notify: Restart wazuh-manager
+  failed_when: false

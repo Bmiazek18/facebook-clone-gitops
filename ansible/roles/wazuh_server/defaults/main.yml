@@ -10,4 +10,8 @@ wazuh_whitelist_subnets:
   - "192.168.1.0/24"
   - "10.42.0.0/16"
   - "10.43.0.0/16"
+  - "100.64.0.0/10"
+enable_wazuh_active_response: true
+wazuh_active_response_level: 10
+wazuh_active_response_timeout: 600
 

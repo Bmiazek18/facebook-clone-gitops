@@ -8,6 +8,7 @@ enable_fail2ban: true
 fail2ban_bantime: "1h"
 fail2ban_findtime: "10m"
 fail2ban_maxretry: 3
+fail2ban_ignoreip: "127.0.0.1/8 ::1 192.168.1.0/24 100.64.0.0/10"
 
 # High performance sysctl limits for databases (Postgres, ClickHouse, Scylla, Qdrant)
 sysctl_hardening_settings:
