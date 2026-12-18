@@ -37,13 +37,13 @@ spec:
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: SPRING_DATASOURCE_USERNAME
+                  name: postgres-user-app-secret
+                  key: username
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: backend-runtime-secrets
-                  key: SPRING_DATASOURCE_PASSWORD
+                  name: postgres-user-app-secret
+                  key: password
             - name: SPRING_DATA_REDIS_HOST
               valueFrom:
                 configMapKeyRef:
