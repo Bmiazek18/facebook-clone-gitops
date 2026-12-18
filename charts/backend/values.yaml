@@ -96,9 +96,9 @@ keycloakJwksUrl: "http://keycloak-service:8080/realms/facebook-clone/protocol/op
 keycloakIssuer: "https://auth.lab-bm.com/realms/facebook-clone"
 keyTransparency:
   # Enable only after the Vault secrets and pinned genesis checkpoint are configured.
-  enabled: false
+  enabled: true
   # Bootstrap the persistent directory alone to obtain and independently pin its genesis head.
-  directoryOnly: false
+  directoryOnly: true
   trustedInitialEpoch: ""
   trustedInitialRootHash: ""
   trustedInitialVrfPublicKey: ""
