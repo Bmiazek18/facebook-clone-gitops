@@ -139,3 +139,19 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   changed_when: false
+
+- name: Deploy daily K3s pod, image, and fstrim cleanup cron (/etc/cron.daily/k3s-image-prune)
+  ansible.builtin.copy:
+    dest: /etc/cron.daily/k3s-image-prune
+    mode: '0755'
+    content: |
+      #!/usr/bin/env bash
+      set -uo pipefail
+      export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+      for phase in Failed Succeeded; do
+        /usr/local/bin/k3s kubectl delete pods -A --field-selector="status.phase=${phase}" --ignore-not-found >/dev/null 2>&1 || true
+      done
+
+      /usr/local/bin/k3s crictl rmi --prune >/dev/null 2>&1 || true
+      fstrim / >/dev/null 2>&1 || true
