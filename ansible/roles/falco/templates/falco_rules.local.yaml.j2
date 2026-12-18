@@ -36,10 +36,14 @@
   desc: Detect unexpected outbound network connection initiated by PostgreSQL or Redis containers
   condition: >
     container.id != host and
-    container.name in (postgres, postgresql, redis, clickhouse, qdrant) and
+    (container.name in (postgres, postgresql, redis, clickhouse, qdrant) or
+     container.image.repository contains "postgres" or
+     container.image.repository contains "redis" or
+     container.image.repository contains "clickhouse" or
+     container.image.repository contains "qdrant") and
     evt.type = connect and
     evt.dir = < and
-    not fd.rip in (127.0.0.1, 10.42.0.0/16, 10.43.0.0/16, 192.168.0.0/16)
+    not fd.rip in (127.0.0.1, 10.42.0.0/16, 10.43.0.0/16, 100.64.0.0/10, 192.168.0.0/16)
   output: >
     CRITICAL SECURITY ALERT: Database pod attempted outbound external network connection
     (container=%container.name image=%container.image.repository ip=%fd.rip port=%fd.rport
