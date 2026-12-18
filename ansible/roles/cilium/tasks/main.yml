@@ -53,6 +53,7 @@
       --set encryption.enabled={{ cilium_wireguard_encryption | bool | lower }}
       --set encryption.type=wireguard
       --set encryption.nodeEncryption=true
+      --set authentication.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.install.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.trustDomain={{ cilium_spire_trust_domain }}
@@ -83,6 +84,7 @@
       --set encryption.enabled={{ cilium_wireguard_encryption | bool | lower }}
       --set encryption.type=wireguard
       --set encryption.nodeEncryption=true
+      --set authentication.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.install.enabled={{ cilium_mutual_auth_enabled | bool | lower }}
       --set authentication.mutual.spire.trustDomain={{ cilium_spire_trust_domain }}
