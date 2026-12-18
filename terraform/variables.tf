@@ -114,7 +114,7 @@ variable "cloudflare_tunnel_token" {
 variable "github_repo_url" {
   description = "URL repozytorium Git używanego przez Argo CD"
   type        = string
-  default     = "https://github.com/Bmiazek18/Facebook-clone1.git"
+  default     = "https://github.com/Bmiazek18/Facebook-clone.git"
 }
 
 variable "github_repo_username" {

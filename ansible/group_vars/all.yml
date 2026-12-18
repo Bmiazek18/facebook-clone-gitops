@@ -16,7 +16,7 @@ k3s_version: "v1.37.3+k3s1"
 # GitOps & Application Tokens (override in vault or vars)
 # ==========================================
 cloudflare_tunnel_token: ""
-github_repo_url: "https://github.com/Bmiazek18/Facebook-clone1.git"
+github_repo_url: "https://github.com/Bmiazek18/Facebook-clone.git"
 github_repo_username: ""
 github_repo_password: ""
 
