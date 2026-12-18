@@ -69,16 +69,16 @@ vault write auth/kubernetes/role/external-secrets \
 
 ESO uses this short-lived, read-only identity. App pods do not receive Vault's root token.
 
-## Set up human login with Microsoft Entra ID
+## Set up human login with Keycloak OIDC
 
-The root token is only used for initial setup. For daily access, use the OIDC role configured by `scripts/configure-vault-entra-oidc.sh`. It grants one Entra user access to the three application secret records, without permission to change Vault auth or policies.
+The root token is only used for initial setup. For daily access, use the OIDC role configured by `scripts/configure-vault-keycloak-oidc.sh`. It grants one Keycloak user access to the three application secret records, without permission to change Vault auth or policies.
 
-1. In Microsoft Entra, create a single-tenant app registration for Vault.
-2. Add these redirect URIs to the registration:
+1. In Keycloak (`https://auth.lab-bm.com/admin`), create an OpenID Connect client `vault-oidc` with `Client authentication: ON` and `Standard flow: ON` (PKCE `S256` recommended).
+2. Add these redirect URIs to the client:
    - Web: https://localhost:8200/ui/vault/auth/oidc/oidc/callback
-   - Mobile and desktop: http://localhost:8250/oidc/callback
-3. Create a client secret for the app. Copy its value; the setup script prompts for it without echoing it and writes it briefly to a temporary file before sending it to Vault.
-4. After the Vault certificate has renewed with the localhost name, start a port-forward in one terminal:
+   - CLI: http://localhost:8250/oidc/callback
+3. Copy the client secret; the setup script prompts for it without echoing it and writes it briefly to a temporary file before sending it to Vault.
+4. Start a port-forward in one terminal (or use `scripts/open-vault-ui.sh` for daily access later):
 
    ~~~bash
    kubectl port-forward -n apps svc/vault-api 8200:8200
@@ -87,12 +87,12 @@ The root token is only used for initial setup. For daily access, use the OIDC ro
 5. In another terminal, run the OIDC setup script from the GitOps repository root:
 
    ~~~bash
-   bash scripts/configure-vault-entra-oidc.sh
+   bash scripts/configure-vault-keycloak-oidc.sh
    ~~~
 
-The script asks for the tenant ID, app client ID, Entra sign-in name, root token, and client secret. It retrieves the public CA certificate into the ignored local file `vault-ca.crt` and uses a temporary file only while sending the client secret to Vault. It creates a read/write policy for the application's runtime secret records and binds it to the specified Entra user. Do not put the client secret, root token, or API keys in GitHub Actions variables or commit them.
+The script asks for the Keycloak issuer URL, client ID, Keycloak `preferred_username`, root token, and client secret. It retrieves the public CA certificate into a temporary file deleted on exit and creates a read/write policy for the application's runtime secret records bound to the specified user. Do not put the client secret, root token, or API keys in GitHub Actions variables or commit them.
 
-To sign in later, start the same port-forward, open https://localhost:8200/ui, select OIDC, and enter role entra-user. ESO continues to use Kubernetes authentication; this human login does not change application access.
+To sign in later, run `bash scripts/open-vault-ui.sh` (or start the port-forward and open https://localhost:8200/ui), select OIDC, and enter role `platform-admin`. ESO continues to use Kubernetes authentication; this human login does not change application access.
 
 ## Add the runtime values
 

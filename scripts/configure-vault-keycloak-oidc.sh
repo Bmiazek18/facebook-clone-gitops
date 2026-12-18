@@ -17,35 +17,38 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf 'Vault tenant ID: '
-read -r tenant_id
-printf 'Vault Entra application client ID: '
+DEFAULT_ISSUER="https://auth.lab-bm.com/realms/facebook-clone"
+printf 'Keycloak OIDC issuer URL [%s]: ' "$DEFAULT_ISSUER"
+read -r issuer_url
+issuer_url="${issuer_url:-$DEFAULT_ISSUER}"
+issuer_url="${issuer_url%/}"
+
+printf 'Keycloak Vault OIDC client ID [vault-oidc]: '
 read -r client_id
-printf 'Your exact Entra preferred_username: '
-read -r user_principal_name
+client_id="${client_id:-vault-oidc}"
+
+printf 'Your exact Keycloak preferred_username: '
+read -r username
+
 printf 'Initial Vault root token (hidden input): '
 read -r -s VAULT_TOKEN
 printf '\n'
-printf 'Entra application client secret (hidden input): '
+printf 'Keycloak client secret (hidden input): '
 read -r -s client_secret
 printf '\n'
 
-if [[ ! "$tenant_id" =~ ^[0-9a-fA-F-]{36}$ || ! "$client_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
-  printf 'Tenant ID and client ID must be GUIDs.\n' >&2
-  exit 1
-fi
-if [[ -z "$user_principal_name" || -z "$VAULT_TOKEN" || -z "$client_secret" ]]; then
-  printf 'The user name, Vault root token, and Entra client secret are required.\n' >&2
+if [[ -z "$username" || -z "$VAULT_TOKEN" || -z "$client_secret" ]]; then
+  printf 'The username, Vault root token, and Keycloak client secret are required.\n' >&2
   exit 1
 fi
 
 export VAULT_TOKEN
 export VAULT_ADDR="${VAULT_ADDR:-https://localhost:8200}"
-ca_file="$PWD/vault-ca.crt"
+ca_file="$tmp_dir/vault-ca.crt"
 kubectl get secret vault-ca -n apps -o 'jsonpath={.data.tls\.crt}' |
   base64 --decode >"$ca_file"
 export VAULT_CACERT="$ca_file"
-printf '%s' "$client_secret" >"$tmp_dir/entra-client-secret"
+printf '%s' "$client_secret" >"$tmp_dir/keycloak-client-secret"
 unset client_secret
 
 vault status >/dev/null
@@ -84,13 +87,13 @@ POLICY
 vault policy write app-secrets "$tmp_dir/app-secrets.hcl"
 
 vault write auth/oidc/config \
-  "oidc_discovery_url=https://login.microsoftonline.com/${tenant_id}/v2.0" \
+  "oidc_discovery_url=${issuer_url}" \
   "oidc_client_id=${client_id}" \
-  "oidc_client_secret=@${tmp_dir}/entra-client-secret" \
-  default_role=entra-user
+  "oidc_client_secret=@${tmp_dir}/keycloak-client-secret" \
+  default_role=platform-admin
 
-claims_json="$(jq -cn --arg upn "${user_principal_name}" '{preferred_username: $upn}')"
-vault write auth/oidc/role/entra-user \
+claims_json="$(jq -cn --arg user "${username}" '{preferred_username: $user}')"
+vault write auth/oidc/role/platform-admin \
   role_type=oidc \
   user_claim=preferred_username \
   oidc_scopes=profile,email \
@@ -101,5 +104,5 @@ vault write auth/oidc/role/entra-user \
   token_policies=app-secrets \
   ttl=1h
 
-printf '\nVault Entra OIDC is configured for %s.\n' "${user_principal_name}"
-printf 'Sign in at https://localhost:8200/ui using OIDC and role entra-user.\n'
+printf '\nVault Keycloak OIDC is configured for %s (%s).\n' "${username}" "${issuer_url}"
+printf 'Sign in at https://localhost:8200/ui using OIDC and role platform-admin.\n'
