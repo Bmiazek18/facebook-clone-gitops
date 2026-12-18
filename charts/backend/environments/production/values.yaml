@@ -1,8 +1,5 @@
 # Environment Overlay: Production (production)
-# Hardened production profile with full observability and resource guarantees
-config:
-  SENTRY_ENVIRONMENT: production
-  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+# Production resource guarantees overriding base chart defaults
 resources:
   requests:
     cpu: 100m

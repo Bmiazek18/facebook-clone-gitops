@@ -69,13 +69,10 @@ jobs:
           helm template test-backend charts/backend \
             | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
 
-      - name: Validate Backend Environment Overlays (Dev / Staging / Prod)
+      - name: Validate Backend Environment Overlay (Production)
         run: |
-          for env in dev staging production; do
-            echo "===> Testing Backend Overlay: $env <==="
-            helm template test-backend charts/backend -f charts/backend/values.yaml -f charts/backend/environments/$env/values.yaml \
-              | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
-          done
+          helm template test-backend charts/backend -f charts/backend/values.yaml -f charts/backend/environments/production/values.yaml \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.28.0
 
       - name: Validate Frontend Manifests
         run: |

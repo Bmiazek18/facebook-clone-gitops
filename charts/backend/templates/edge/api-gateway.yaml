@@ -11,6 +11,7 @@ metadata:
 data:
   nginx.conf: |
     worker_processes auto;
+    pid /tmp/nginx.pid;
 
     events {
         worker_connections 2048;
@@ -336,9 +337,19 @@ spec:
         app: api-gateway
         tier: gateway
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: nginx
-          image: nginx:1.27.5-alpine
+          image: nginxinc/nginx-unprivileged:1.27.5-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 8080
               name: http

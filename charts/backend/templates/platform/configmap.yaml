@@ -6,9 +6,9 @@ metadata:
   name: backend-runtime-config
 data:
   {{- if .Values.postgresMtls.enabled }}
-  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgresql-user.apps.svc.cluster.local:5432/users_db?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
-  NOTIFICATION_DATASOURCE_URL: "jdbc:postgresql://postgresql-notifications.apps.svc.cluster.local:5432/notifications_db?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
-  FEED_DATASOURCE_URL: "jdbc:postgresql://postgresql-feed.apps.svc.cluster.local:5432/feed_db?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8"
+  SPRING_DATASOURCE_URL: {{ printf "%s?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8" .Values.config.SPRING_DATASOURCE_URL | quote }}
+  NOTIFICATION_DATASOURCE_URL: {{ printf "%s?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8" .Values.config.NOTIFICATION_DATASOURCE_URL | quote }}
+  FEED_DATASOURCE_URL: {{ printf "%s?ssl=true&sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.pk8" .Values.config.FEED_DATASOURCE_URL | quote }}
   {{- else }}
   SPRING_DATASOURCE_URL: {{ .Values.config.SPRING_DATASOURCE_URL | quote }}
   NOTIFICATION_DATASOURCE_URL: {{ .Values.config.NOTIFICATION_DATASOURCE_URL | quote }}
@@ -25,8 +25,8 @@ data:
   SEARCH_SERVICE_GRPC_ADDRESS: {{ .Values.config.SEARCH_SERVICE_GRPC_ADDRESS | quote }}
   FEED_SERVICE_GRPC_ADDRESS: {{ .Values.config.FEED_SERVICE_GRPC_ADDRESS | quote }}
   CHAT_SERVICE_GRPC_ADDRESS: {{ .Values.config.CHAT_SERVICE_GRPC_ADDRESS | quote }}
-  MARKETPLACE_SERVICE_GRPC_ADDRESS: {{ .Values.config.MARKETPLACE_SERVICE_GRPC_ADDRESS | default "dns:///marketplace-service:9096" | quote }}
-  NOTIFICATION_SERVICE_GRPC_ADDRESS: {{ .Values.config.NOTIFICATION_SERVICE_GRPC_ADDRESS | default "dns:///notificationservice:9093" | quote }}
+  MARKETPLACE_SERVICE_GRPC_ADDRESS: {{ .Values.config.MARKETPLACE_SERVICE_GRPC_ADDRESS | quote }}
+  NOTIFICATION_SERVICE_GRPC_ADDRESS: {{ .Values.config.NOTIFICATION_SERVICE_GRPC_ADDRESS | quote }}
   SCYLLA_CONTACT_POINTS: {{ .Values.config.SCYLLA_CONTACT_POINTS | quote }}
   MQTT_BROKER_URL: {{ .Values.config.MQTT_BROKER_URL | quote }}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ .Values.config.SPRING_KAFKA_BOOTSTRAP_SERVERS | quote }}
@@ -36,12 +36,11 @@ data:
   LINK_GUARD_SERVICE_URL: {{ .Values.config.LINK_GUARD_SERVICE_URL | quote }}
   INFERENCE_SERVICE_URL: {{ .Values.config.INFERENCE_SERVICE_URL | quote }}
   OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.config.OTEL_EXPORTER_OTLP_ENDPOINT | quote }}
-  OLLAMA_BASE_URL: {{ .Values.config.OLLAMA_BASE_URL | default "http://vllm-service.apps.svc.cluster.local:8000/v1" | quote }}
-  OLLAMA_MODEL: {{ .Values.config.OLLAMA_MODEL | default "Qwen/Qwen2.5-7B-Instruct" | quote }}
-  LANGFUSE_HOST: {{ .Values.config.LANGFUSE_HOST | default "https://cloud.langfuse.com" | quote }}
-  CHROMA_HOST: {{ .Values.config.CHROMA_HOST | default "chroma.apps.svc.cluster.local" | quote }}
-  CHROMA_PORT: {{ .Values.config.CHROMA_PORT | default "8000" | quote }}
-  CLAMAV_ENABLED: {{ .Values.config.CLAMAV_ENABLED | default "true" | quote }}
-  CLAMAV_HOST: {{ .Values.config.CLAMAV_HOST | default "clamav" | quote }}
-  CLAMAV_PORT: {{ .Values.config.CLAMAV_PORT | default "3310" | quote }}
-  # HikariCP Enterprise Resilience Configuration
+  OLLAMA_BASE_URL: {{ .Values.config.OLLAMA_BASE_URL | quote }}
+  OLLAMA_MODEL: {{ .Values.config.OLLAMA_MODEL | quote }}
+  LANGFUSE_HOST: {{ .Values.config.LANGFUSE_HOST | quote }}
+  CHROMA_HOST: {{ .Values.config.CHROMA_HOST | quote }}
+  CHROMA_PORT: {{ .Values.config.CHROMA_PORT | quote }}
+  CLAMAV_ENABLED: {{ .Values.config.CLAMAV_ENABLED | quote }}
+  CLAMAV_HOST: {{ .Values.config.CLAMAV_HOST | quote }}
+  CLAMAV_PORT: {{ .Values.config.CLAMAV_PORT | quote }}

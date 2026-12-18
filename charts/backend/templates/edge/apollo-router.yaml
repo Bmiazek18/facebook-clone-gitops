@@ -19,11 +19,12 @@ spec:
         tier: gateway
     spec:
       serviceAccountName: apollo-router-sa
-
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: apollo-router
           image: "{{ .Values.images.apolloRouter.repository }}:{{ .Values.images.apolloRouter.tag }}"
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ .Values.images.apolloRouter.pullPolicy | default .Values.imagePullPolicy }}
           args:
             - --config
             - /dist/config/router.yaml
@@ -32,6 +33,10 @@ spec:
           env:
             - name: KEYCLOAK_JWKS_URL
               value: {{ .Values.keycloakJwksUrl | quote }}
+            - name: KEYCLOAK_ISSUER
+              value: {{ .Values.keycloakIssuer | quote }}
+            - name: REDIS_URL
+              value: {{ printf "redis://%s:%s" .Values.config.SPRING_DATA_REDIS_HOST .Values.config.SPRING_DATA_REDIS_PORT | quote }}
           ports:
             - name: http
               containerPort: 4000

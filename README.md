@@ -27,9 +27,9 @@ facebook-clone-gitops/
 ## Key Engineering Highlights
 
 - **GitOps Delivery (Argo CD):** Declarative cluster state in `argocd/` and `charts/` with automated sync and drift detection.
-- **Zero-Trust & Runtime Security:** Cilium eBPF network policies, cert-manager gRPC mTLS PKI (`charts/backend/templates/grpc-mtls-pki.yaml`), Falco runtime threat detection, and K3s audit policies.
+- **Zero-Trust & Runtime Security:** Cilium eBPF network policies, cert-manager gRPC mTLS PKI (`charts/backend/templates/security/grpc-mtls-pki.yaml`), Falco runtime threat detection, and K3s audit policies.
 - **Infrastructure as Code (Terraform + Ansible):** End-to-end automated provisioning via `deploy.sh` and `.github/workflows/infra-pipeline.yml` (Proxmox -> K3s -> Cilium -> Argo CD -> GPU/Wazuh).
-- **Observability & Continuous Profiling:** Pyroscope eBPF DaemonSet (`k8s/pyroscope-ebpf-daemonset.yaml`), OpenTelemetry, Prometheus, Grafana, Loki, and Tempo integration.
+- **Observability & Continuous Profiling:** Pyroscope + Grafana Alloy eBPF DaemonSet (`charts/observability/templates/pyroscope.yaml`), OpenTelemetry, Prometheus, Grafana, Loki, and Tempo integration.
 
 ## Related Repositories
 

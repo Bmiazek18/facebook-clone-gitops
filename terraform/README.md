@@ -24,7 +24,7 @@ API gateway wybiera backend po `Host` i trasie. Nie tworz publicznego Ingress an
 
 ## Stan wdrozenia w GitOps
 
-Aktualny chart w `charts/backend/templates/api-gateway.yaml` realizuje model brzegowy:
+Aktualny chart w `charts/backend/templates/edge/api-gateway.yaml` realizuje model brzegowy:
 - `/files/` (zarowno `lab-bm.com`, jak i `upload.lab-bm.com`) jest chronione przez `auth_request /_internal/tus-auth` (`nuxt_bff/api/upload/authorize`).
 - Nginx rozwiazuje prawdziwe IP klienta z `CF-Connecting-IP` i nadpisuje `X-Forwarded-For` wartoscia `$remote_addr`.
 - `k8s/media-cdn.yaml` nie wystawia publicznego Ingressa i ogranicza dostep do CDN przez `NetworkPolicy` do podow `cloudflared`.
