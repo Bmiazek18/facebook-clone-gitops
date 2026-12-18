@@ -26,9 +26,6 @@ param trustedInitialVrfPublicKey string
 @description('Ed25519 signing seed hex (32 bytes / 64 hex chars), stored in Azure Container App secret')
 param auditorSigningKeyHex string
 
-@description('Azure Files storage mount name configured in the Container Apps Environment')
-param storageMountName string = 'kt-auditor-data'
-
 resource auditorApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: 'e2ee-key-auditor'
   location: location
