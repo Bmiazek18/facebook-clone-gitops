@@ -22,11 +22,12 @@ Tunel cloudflared jest tworzony w namespace `infra` przez role Ansible `argocd_g
 
 API gateway wybiera backend po `Host` i trasie. Nie tworz publicznego Ingress ani NodePort dla tych serwisow. Gateway ma przyjmowac ruch z cloudflared i zaufanych klientow wewnetrznych, a nie z Internetu.
 
-## Stan GitOps do sprawdzenia przed aktywacja hostow
+## Stan wdrozenia w GitOps
 
-Aktualnie dostepny checkout `C:\Users\barte\Desktop\facebook-clone-gitops-main` nie realizuje jeszcze powyzszego modelu: chart backendu nie wdraza Konga, jego Nginx wysyla `/graphql` bezposrednio do Apollo i `/files/` bez auth subrequest, a opis Argo CD mapuje `api.lab-bm.com` na Apollo. Chart Apollo uzywa tez standardowego obrazu Routera zamiast custom pluginu JWT/revocation z repozytorium aplikacji. Osobny manifest CDN zawieral publiczny Kubernetes Ingress; zostal usuniety z `infra/k8s/media-cdn.yaml`, a dostep do CDN ogranicza NetworkPolicy do podow cloudflared.
-
-Publiczne hostname'y mozna aktywowac dopiero po uzgodnieniu i wdrozeniu tych zmian w GitOps. Szczegoly architektury, braki i komendy sprawdzajace sa w [docs/edge-deployment.md](../../docs/edge-deployment.md) oraz [docs/edge-security-rationale.md](../../docs/edge-security-rationale.md).
+Aktualny chart w `charts/backend/templates/api-gateway.yaml` realizuje model brzegowy:
+- `/files/` (zarowno `lab-bm.com`, jak i `upload.lab-bm.com`) jest chronione przez `auth_request /_internal/tus-auth` (`nuxt_bff/api/upload/authorize`).
+- Nginx rozwiazuje prawdziwe IP klienta z `CF-Connecting-IP` i nadpisuje `X-Forwarded-For` wartoscia `$remote_addr`.
+- `k8s/media-cdn.yaml` nie wystawia publicznego Ingressa i ogranicza dostep do CDN przez `NetworkPolicy` do podow `cloudflared`.
 
 ## Uruchomienie Terraform
 
