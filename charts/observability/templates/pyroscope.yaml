@@ -1,0 +1,253 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: pyroscope-config
+  namespace: {{ .Values.namespace | default "apps" }}
+data:
+  pyroscope.yaml: |
+    storage:
+      backend: filesystem
+      filesystem:
+        dir: /var/lib/pyroscope/storage
+
+    pyroscope:
+      log-level: info
+
+    limits:
+      max_profile_size: 30MB
+
+    server:
+      http_listen_port: 4040
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: pyroscope
+  namespace: {{ .Values.namespace | default "apps" }}
+  labels:
+    app: pyroscope
+    tier: observability
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pyroscope
+  template:
+    metadata:
+      labels:
+        app: pyroscope
+        tier: observability
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+      - name: pyroscope
+        image: grafana/pyroscope:1.7.1
+        args:
+        - server
+        - -config.file=/etc/pyroscope/pyroscope.yaml
+        ports:
+        - name: http
+          containerPort: 4040
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /ready
+            port: 4040
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          timeoutSeconds: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 4040
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+        volumeMounts:
+        - name: config
+          mountPath: /etc/pyroscope
+          readOnly: true
+        - name: data
+          mountPath: /var/lib/pyroscope
+      volumes:
+      - name: config
+        configMap:
+          name: pyroscope-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: pyroscope-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: pyroscope-data
+  namespace: {{ .Values.namespace | default "apps" }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: {{ .Values.pyroscope.persistence.size | default "2Gi" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: pyroscope
+  namespace: {{ .Values.namespace | default "apps" }}
+  labels:
+    app: pyroscope
+spec:
+  ports:
+  - name: http
+    port: {{ .Values.pyroscope.service.port | default 4040 }}
+    targetPort: http
+  selector:
+    app: pyroscope
+  type: ClusterIP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pyroscope-ebpf-agent
+  namespace: {{ .Values.namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pyroscope-ebpf-agent
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "watch", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pyroscope-ebpf-agent
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+subjects:
+  - kind: ServiceAccount
+    name: pyroscope-ebpf-agent
+    namespace: {{ .Values.namespace | default "apps" }}
+roleRef:
+  kind: ClusterRole
+  name: pyroscope-ebpf-agent
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pyroscope-ebpf-config
+  namespace: {{ .Values.namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+data:
+  config.alloy: |
+    discovery.kubernetes "pods" {
+      role = "pod"
+      selectors {
+        role  = "pod"
+        field = "spec.nodeName=" + coalesce(sys.env("HOSTNAME"), "localhost")
+      }
+    }
+
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_app", "__meta_kubernetes_pod_label_app"]
+        regex         = ";*(.+)"
+        target_label  = "service_name"
+      }
+    }
+
+    pyroscope.ebpf "k3s" {
+      targets    = discovery.relabel.pods.output
+      forward_to = [pyroscope.write.prod.receiver]
+    }
+
+    pyroscope.write "prod" {
+      endpoint {
+        url = "http://pyroscope:4040"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: pyroscope-ebpf-agent
+  namespace: {{ .Values.namespace | default "apps" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app: pyroscope-ebpf-agent
+    tier: observability
+spec:
+  selector:
+    matchLabels:
+      app: pyroscope-ebpf-agent
+  template:
+    metadata:
+      labels:
+        app: pyroscope-ebpf-agent
+        tier: observability
+    spec:
+      serviceAccountName: pyroscope-ebpf-agent
+      hostPID: true
+      containers:
+      - name: alloy
+        image: grafana/alloy:v1.4.2
+        args:
+        - run
+        - /etc/alloy/config.alloy
+        env:
+        - name: HOSTNAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        securityContext:
+          privileged: true
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/alloy
+          readOnly: true
+        - name: sys-kernel-debug
+          mountPath: /sys/kernel/debug
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: pyroscope-ebpf-config
+      - name: sys-kernel-debug
+        hostPath:
+          path: /sys/kernel/debug

@@ -11,29 +11,48 @@ data:
     datasources:
       - name: Prometheus
         type: prometheus
+        uid: Prometheus
         access: proxy
         url: http://prometheus:9090
         isDefault: true
         jsonData:
           httpMethod: POST
+          exemplarTraceIdDestinations:
+            - datasourceUid: tempo
+              name: trace_id
       - name: Loki
         type: loki
+        uid: Loki
         access: proxy
         url: http://loki:3100
         jsonData:
           derivedFields:
-            - datasourceUid: jaeger
+            - datasourceUid: tempo
               matcherRegex: "trace_id[:=]\\s*\"?(\\w+)\"?"
               name: TraceID
               url: "$${__value.raw}"
-      - name: Jaeger
-        type: jaeger
-        uid: jaeger
+      - name: Tempo
+        type: tempo
+        uid: tempo
         access: proxy
-        url: http://jaeger:16686
+        url: http://tempo:3200
         jsonData:
+          httpMethod: GET
           nodeGraph:
             enabled: true
+          serviceMap:
+            datasourceUid: Prometheus
+          tracesToLogs:
+            datasourceUid: Loki
+            filterByTraceID: true
+            filterBySpanID: true
+            mapTagNamesEnabled: false
+          lokiSearch:
+            datasourceUid: Loki
+          tracesToProfiles:
+            datasourceUid: pyroscope
+            profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+            customTags: true
       - name: Sentry
         type: grafana-sentry-datasource
         uid: sentry
@@ -41,6 +60,21 @@ data:
         url: http://sentry:8000
         jsonData:
           orgSlug: glitchtip
+      - name: Pyroscope
+        type: grafana-pyroscope-datasource
+        uid: pyroscope
+        access: proxy
+        url: http://pyroscope:4040
+        jsonData:
+          minStep: 15s
+      - name: Alertmanager
+        type: alertmanager
+        uid: alertmanager
+        access: proxy
+        url: http://alertmanager:9093
+        jsonData:
+          implementation: prometheus
+          handleGrafanaManagedAlerts: true
 
 ---
 apiVersion: apps/v1
@@ -110,6 +144,8 @@ spec:
           mountPath: /etc/grafana/provisioning/dashboards
         - name: grafana-dashboard-observability
           mountPath: /var/lib/grafana/dashboards
+        - name: grafana-dashboards-extra
+          mountPath: /var/lib/grafana/dashboards-extra
       volumes:
       - name: grafana-datasources
         configMap:
@@ -120,6 +156,9 @@ spec:
       - name: grafana-dashboard-observability
         configMap:
           name: grafana-dashboard-observability
+      - name: grafana-dashboards-extra
+        configMap:
+          name: grafana-dashboards-extra
 
 ---
 apiVersion: v1
@@ -160,6 +199,25 @@ data:
         editable: true
         options:
           path: /var/lib/grafana/dashboards
+      - name: 'monorepo'
+        orgId: 1
+        folder: 'Monorepo'
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards-extra
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  name: grafana-dashboards-extra
+  namespace: {{ .Values.namespace | default "apps" }}
+data:
+{{ (.Files.Glob "files/dashboards/*.json").AsConfig | indent 2 }}
 
 ---
 apiVersion: v1
@@ -324,7 +382,7 @@ data:
           },
           "id": 6,
           "options": {
-            "content": "### 🛠️ Observability Control Panel\n\nThis dashboard consolidates system observability:\n\n*   **Logs:** The Loki panel on the left shows real-time logs. Clicking on any log containing a `trace_id` will display a link to jump directly into **Jaeger** to inspect the trace!\n*   **Traces:** Open [Jaeger UI](http://localhost:16686) to search and visualize gRPC and HTTP distributed traces.\n*   **Errors (Sentry/GlitchTip):** Open [GlitchTip Console](http://localhost:8075) to view tracked exceptions, errors, stack traces, and release health metrics for the backend and frontend services.\n"
+            "content": "### 🛠️ Observability Control Panel\n\nThis dashboard consolidates system observability:\n\n*   **Logs:** The Loki panel on the left shows real-time logs. Clicking on any log containing a `trace_id` will display a link to jump directly into **Tempo** to inspect the trace!\n*   **Traces:** Open **Explore → Tempo** in Grafana to search and visualize gRPC and HTTP distributed traces.\n*   **Errors (Sentry/GlitchTip):** Open [GlitchTip Console](http://localhost:8075) to view tracked exceptions, errors, stack traces, and release health metrics for the backend and frontend services.\n"
           },
           "title": "Diagnostics & Quick Links",
           "type": "markdown"

@@ -12,12 +12,26 @@ loki:
   service:
     port: 3100
 
-jaeger:
+tempo:
+  persistence:
+    size: 2Gi
   service:
-    queryPort: 16686
+    queryPort: 3200
     otlpGrpcPort: 4317
     otlpHttpPort: 4318
 
 prometheus:
+  persistence:
+    size: 5Gi
   service:
     port: 9090
+
+alertmanager:
+  service:
+    port: 9093
+
+pyroscope:
+  persistence:
+    size: 2Gi
+  service:
+    port: 4040

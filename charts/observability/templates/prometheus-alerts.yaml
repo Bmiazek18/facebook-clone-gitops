@@ -19,8 +19,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Pod {{ "{{ $labels.pod }}" }} w namespace {{ "{{ $labels.namespace }}" }} restartuje się zbyt często (CrashLoopBackOff)"
-              description: "Kontener {{ "{{ $labels.container }}" }} doświadczył restartów ze wskaźnikiem {{ "{{ $value }}" }} restartów/sek."
+              summary: "Pod {{ "{{ $labels.pod }}" }} in namespace {{ "{{ $labels.namespace }}" }} is restarting too frequently (CrashLoopBackOff)"
+              description: "Container {{ "{{ $labels.container }}" }} has restarted at a rate of {{ "{{ $value }}" }} restarts/sec."
 
           - alert: ContainerOomKilled
             expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} > 0
@@ -28,8 +28,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Kontener {{ "{{ $labels.container }}" }} w podzie {{ "{{ $labels.pod }}" }} został zabity przez brak pamięci RAM (OOMKilled)"
-              description: "Proces przekroczył limit pamięci podany w specyfikacji K8s i został ubity przez kernel."
+              summary: "Container {{ "{{ $labels.container }}" }} in pod {{ "{{ $labels.pod }}" }} was terminated due to OOM (OOMKilled)"
+              description: "Process exceeded the Kubernetes memory limit and was killed by the kernel."
 
           - alert: PodHighMemory
             expr: container_memory_working_set_bytes{container!=""} / container_spec_memory_limit_bytes{container!=""} > 0.90
@@ -37,8 +37,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Kontener {{ "{{ $labels.container }}" }} zbliża się do limitu RAM (> 90%)"
-              description: "Aktualne zużycie pamięci to {{ "{{ $value | humanizePercentage }}" }} limitu kontenera."
+              summary: "Container {{ "{{ $labels.container }}" }} is approaching its memory limit (> 90%)"
+              description: "Current memory usage is {{ "{{ $value | humanizePercentage }}" }} of the container limit."
 
           - alert: KubePodNotReady
             expr: sum by (namespace, pod) (kube_pod_status_phase{phase="Running"} == 1) * on(namespace, pod) (kube_pod_status_ready{condition="true"} == 0) == 1
@@ -46,8 +46,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Pod {{ "{{ $labels.pod }}" }} w namespace {{ "{{ $labels.namespace }}" }} nie przechodzi sondy readinessProbe (> 5 min)"
-              description: "Pod jest uruchomiony, ale nie jest oznaczony jako Ready. Ruch nie jest kierowany do tego poda."
+              summary: "Pod {{ "{{ $labels.pod }}" }} in namespace {{ "{{ $labels.namespace }}" }} is failing readinessProbe (> 5 min)"
+              description: "Pod is Running but not Ready. Traffic is not being routed to this pod."
 
           - alert: ProbeFailedContinuously
             expr: rate(prober_probe_total{result="failed"}[5m]) > 0.5
@@ -55,8 +55,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Częste niepowodzenia sond zdrowia (Liveness/Readiness) w podzie {{ "{{ $labels.pod }}" }}"
-              description: "Sonda zdrowia w kontenerze {{ "{{ $labels.container }}" }} regularnie zawodzi (rate > 50% w ostatnich 5m)."
+              summary: "Frequent health probe failures (Liveness/Readiness) in pod {{ "{{ $labels.pod }}" }}"
+              description: "Health probe in container {{ "{{ $labels.container }}" }} is failing continuously (rate > 50% over 5m)."
 
       - name: database-and-storage-alerts
         rules:
@@ -66,8 +66,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Pojemność dysku PVC dla bazy danych poniżej 15%"
-              description: "Wolumen {{ "{{ $labels.persistentvolumeclaim }}" }} ma mniej niż 15% wolnego miejsca. Wymagane zwiększenie PVC."
+              summary: "Database PVC free storage below 15%"
+              description: "Volume {{ "{{ $labels.persistentvolumeclaim }}" }} has less than 15% free space remaining. PVC expansion required."
 
           - alert: DatabaseDown
             expr: probe_success == 0 or up{job=~".*postgres.*|.*redis.*|.*clickhouse.*"} == 0
@@ -75,8 +75,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Instancja bazy danych {{ "{{ $labels.instance }}" }} jest niedostępna"
-              description: "Brak pomyślnej odpowiedzi z bazy danych przez ponad 2 minuty."
+              summary: "Database instance {{ "{{ $labels.instance }}" }} is unreachable"
+              description: "No successful response from the database for over 2 minutes."
 
       - name: application-performance-alerts
         rules:
@@ -86,8 +86,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Wysoki odsetek błędów HTTP 5xx w serwisie {{ "{{ $labels.app }}" }} (> 5%)"
-              description: "Odsetek błędów wewnętrznych wynosi {{ "{{ $value | humanizePercentage }}" }}."
+              summary: "High HTTP 5xx error rate in service {{ "{{ $labels.app }}" }} (> 5%)"
+              description: "Internal server error rate is {{ "{{ $value | humanizePercentage }}" }}."
 
           - alert: HighDatabaseConnectionPoolSaturation
             expr: (hikaricp_connections_active / hikaricp_connections_max) > 0.85
@@ -95,5 +95,5 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: "Pula połączeń HikariCP w {{ "{{ $labels.application }}" }} bliska wyczerpania (> 85%)"
-              description: "Aktywne połączenia bazy danych stanowią {{ "{{ $value | humanizePercentage }}" }} puli."
+              summary: "HikariCP connection pool in {{ "{{ $labels.application }}" }} near saturation (> 85%)"
+              description: "Active database connections account for {{ "{{ $value | humanizePercentage }}" }} of the pool."

@@ -206,11 +206,11 @@ data:
     exporters:
 
       # ======================================================
-      # TRACES -> JAEGER
+      # TRACES -> TEMPO
       # ======================================================
-      otlp_grpc/jaeger:
+      otlp_grpc/tempo:
 
-        endpoint: "jaeger.apps.svc.cluster.local:4317"
+        endpoint: "tempo.apps.svc.cluster.local:4317"
 
         tls:
           insecure: true
@@ -287,7 +287,7 @@ data:
             - batch
 
           exporters:
-            - otlp_grpc/jaeger
+            - otlp_grpc/tempo
 
 
         # ====================================================
