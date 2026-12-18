@@ -58,3 +58,10 @@ cilium_hubble_ui_nodeport: 31235
 # ==========================================
 enable_oom_shield: true
 
+# ==========================================
+# Tailscale Mesh VPN & Subnet Router
+# ==========================================
+enable_tailscale: true
+tailscale_auth_key: ""
+tailscale_accept_dns: false
+

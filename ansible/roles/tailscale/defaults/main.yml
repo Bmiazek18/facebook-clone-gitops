@@ -1,0 +1,5 @@
+---
+enable_tailscale: true
+tailscale_auth_key: ""
+tailscale_advertise_routes: ""
+tailscale_accept_dns: false

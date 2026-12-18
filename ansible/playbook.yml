@@ -14,6 +14,12 @@
       when: enable_wazuh_agent | default(true) | bool
       tags: [security, wazuh, wazuh_agent]
 
+    - role: tailscale
+      vars:
+        tailscale_advertise_routes: "192.168.1.0/24"
+      when: enable_tailscale | default(true) | bool
+      tags: [network, vpn, tailscale]
+
 # ==============================================================================
 # PLAY 2: K3S CONTAINER - SYSTEM SETUP, HARDENING, K3S, GPU & GITOPS
 # ==============================================================================
@@ -49,6 +55,12 @@
       when: enable_wazuh_agent | default(true) | bool
       tags: [security, wazuh, wazuh_agent]
 
+    - role: tailscale
+      vars:
+        tailscale_advertise_routes: "192.168.1.0/24"
+      when: enable_tailscale | default(true) | bool
+      tags: [network, vpn, tailscale]
+
     - role: falco
       when: enable_falco | default(true) | bool
       tags: [security, falco, ebpf]
@@ -56,6 +68,10 @@
     - role: velero
       when: enable_velero | default(true) | bool
       tags: [backup, velero, disaster_recovery]
+
+    - role: tailscale
+      when: enable_tailscale | default(true) | bool
+      tags: [network, vpn, tailscale]
 
 # ==============================================================================
 # PLAY 3: WAZUH SIEM / XDR CONTAINER - ALL-IN-ONE 4GB TUNED DEPLOYMENT

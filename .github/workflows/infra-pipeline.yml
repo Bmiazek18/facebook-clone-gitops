@@ -241,7 +241,8 @@ jobs:
           ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini playbook.yml \
             -e "cloudflare_tunnel_token=${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}" \
             -e "github_repo_username=${{ secrets.GH_REPO_USERNAME }}" \
-            -e "github_repo_password=${{ secrets.GH_REPO_PASSWORD }}"
+            -e "github_repo_password=${{ secrets.GH_REPO_PASSWORD }}" \
+            -e "tailscale_auth_key=${{ secrets.TAILSCALE_AUTH_KEY }}"
 
   # ========================================================
   # STAGE 4: Health Check & GitOps Verification
