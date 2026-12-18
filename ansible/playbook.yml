@@ -1,6 +1,22 @@
 ---
 # ==============================================================================
-# PLAY 1: PROXMOX HOST - GPU PASSTHROUGH & LXC CONFIGURATION
+# PLAY 1: WAZUH SIEM / XDR CONTAINER - ALL-IN-ONE 4GB TUNED DEPLOYMENT
+# ==============================================================================
+- name: "Wazuh SIEM: Bootstrap Wazuh Indexer, Manager and Dashboard (4GB Tuned)"
+  hosts: wazuh_server
+  gather_facts: true
+  roles:
+    - role: system_common
+      tags: [system, wazuh_server]
+
+    - role: security_hardening
+      tags: [security, hardening, wazuh_server]
+
+    - role: wazuh_server
+      tags: [security, wazuh, wazuh_server]
+
+# ==============================================================================
+# PLAY 2: PROXMOX HOST - GPU PASSTHROUGH, TAILSCALE & WAZUH AGENT
 # ==============================================================================
 - name: "Proxmox Host: Configure NVIDIA GPU Passthrough for LXC"
   hosts: proxmox_host
@@ -21,7 +37,7 @@
       tags: [network, vpn, tailscale]
 
 # ==============================================================================
-# PLAY 2: K3S CONTAINER - SYSTEM SETUP, HARDENING, K3S, GPU & GITOPS
+# PLAY 3: K3S CONTAINER - SYSTEM SETUP, HARDENING, K3S, GPU & GITOPS
 # ==============================================================================
 - name: "K3s Node: Bootstrap System, Hardening, K3s, GPU Toolkit, and GitOps"
   hosts: k3s_node
@@ -55,12 +71,6 @@
       when: enable_wazuh_agent | default(true) | bool
       tags: [security, wazuh, wazuh_agent]
 
-    - role: tailscale
-      vars:
-        tailscale_advertise_routes: "192.168.1.0/24"
-      when: enable_tailscale | default(true) | bool
-      tags: [network, vpn, tailscale]
-
     - role: falco
       when: enable_falco | default(true) | bool
       tags: [security, falco, ebpf]
@@ -72,20 +82,3 @@
     - role: tailscale
       when: enable_tailscale | default(true) | bool
       tags: [network, vpn, tailscale]
-
-# ==============================================================================
-# PLAY 3: WAZUH SIEM / XDR CONTAINER - ALL-IN-ONE 4GB TUNED DEPLOYMENT
-# ==============================================================================
-- name: "Wazuh SIEM: Bootstrap Wazuh Indexer, Manager and Dashboard (4GB Tuned)"
-  hosts: wazuh_server
-  gather_facts: true
-  roles:
-    - role: system_common
-      tags: [system, wazuh_server]
-
-    - role: security_hardening
-      tags: [security, hardening, wazuh_server]
-
-    - role: wazuh_server
-      tags: [security, wazuh, wazuh_server]
-
