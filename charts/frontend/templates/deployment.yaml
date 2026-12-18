@@ -18,30 +18,44 @@ spec:
         app: {{ .Release.Name }}
         tier: gateway
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: nuxt-app
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: {{ .Values.service.targetPort }}
               name: http
           env:
             - name: NUXT_PUBLIC_KEYCLOAK_URL
-              value: {{ .Values.keycloak.publicUrl | default .Values.keycloakUrl | quote }}
-            - name: NUXT_KEYCLOAK_SERVER_URL
-              value: {{ .Values.keycloak.internalUrl | default "http://keycloak-service.apps.svc.cluster.local:8080" | quote }}
+              value: {{ .Values.keycloak.publicUrl | quote }}
             - name: NUXT_KEYCLOAK_INTERNAL_URL
-              value: {{ .Values.keycloak.internalUrl | default "http://keycloak-service.apps.svc.cluster.local:8080" | quote }}
-            - name: KEYCLOAK_SERVER_URL
-              value: {{ .Values.keycloak.internalUrl | default "http://keycloak-service.apps.svc.cluster.local:8080" | quote }}
-            - name: KEYCLOAK_INTERNAL_URL
-              value: {{ .Values.keycloak.internalUrl | default "http://keycloak-service.apps.svc.cluster.local:8080" | quote }}
+              value: {{ .Values.keycloak.internalUrl | quote }}
+            - name: NUXT_KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: NUXT_KEYCLOAK_CLIENT_SECRET
             - name: NUXT_PUBLIC_FRONTEND_URL
               value: {{ .Values.frontendUrl | quote }}
             - name: NUXT_PUBLIC_API_URL
               value: {{ .Values.apiUrl | quote }}
+            - name: NUXT_PUBLIC_UPLOAD_URL
+              value: {{ .Values.uploadUrl | quote }}
+            - name: NUXT_PUBLIC_CDN_URL
+              value: {{ .Values.cdnUrl | quote }}
             - name: NUXT_PUBLIC_OTEL_ENDPOINT
-              value: {{ .Values.otelEndpoint | default "https://api.lab-bm.com/v1/traces" | quote }}
+              value: {{ .Values.otelEndpoint | quote }}
             - name: NUXT_PUBLIC_MQTT_URL
               value: {{ .Values.mqttUrl | quote }}
             - name: NUXT_PUBLIC_KEY_TRANSPARENCY_AUDITOR_URL
@@ -54,36 +68,22 @@ spec:
               value: {{ .Values.keyTransparency.witnessPublicKey | quote }}
             - name: NUXT_PUBLIC_KEY_TRANSPARENCY_REQUIRED
               value: {{ .Values.keyTransparency.required | quote }}
-            - name: REDIS_HOST
-              value: {{ .Values.redis.host | default "redis.apps.svc.cluster.local" | quote }}
-            - name: REDIS_PORT
-              value: {{ .Values.redis.port | default "6379" | quote }}
             - name: REDIS_URL
-              value: {{ .Values.redis.url | default "redis://redis.apps.svc.cluster.local:6379" | quote }}
-            - name: NUXT_REDIS_HOST
-              value: {{ .Values.redis.host | default "redis.apps.svc.cluster.local" | quote }}
-            - name: NUXT_REDIS_PORT
-              value: {{ .Values.redis.port | default "6379" | quote }}
-            - name: NUXT_REDIS_URL
-              value: {{ .Values.redis.url | default "redis://redis.apps.svc.cluster.local:6379" | quote }}
+              value: {{ .Values.redis.url | quote }}
             - name: CHAT_SERVICE_URL
-              value: {{ .Values.chatServiceUrl | default "http://chat-service.apps.svc.cluster.local:8087" | quote }}
+              value: {{ .Values.chatServiceUrl | quote }}
             - name: NOTIFICATION_SERVICE_URL
-              value: {{ .Values.notificationServiceUrl | default "http://notificationservice.apps.svc.cluster.local:8083" | quote }}
+              value: {{ .Values.notificationServiceUrl | quote }}
             - name: ANALYTICS_SERVICE_URL
-              value: {{ .Values.analyticsServiceUrl | default "http://analytics-service.apps.svc.cluster.local:8095" | quote }}
-            - name: SEARCH_SERVICE_URL
-              value: {{ .Values.searchServiceUrl | default "http://search-service.apps.svc.cluster.local:8088" | quote }}
+              value: {{ .Values.analyticsServiceUrl | quote }}
             - name: MARKETPLACE_SERVICE_URL
-              value: {{ .Values.marketplaceServiceUrl | default "http://marketplace-service.apps.svc.cluster.local:8090" | quote }}
-            - name: USER_SERVICE_URL
-              value: {{ .Values.userServiceUrl | default "http://userservice.apps.svc.cluster.local:8081" | quote }}
+              value: {{ .Values.marketplaceServiceUrl | quote }}
             - name: API_GATEWAY_URL
-              value: {{ .Values.apiGatewayUrl | default "http://api-gateway.apps.svc.cluster.local:8080" | quote }}
+              value: {{ .Values.apiGatewayUrl | quote }}
             - name: TUSD_URL
-              value: {{ .Values.tusdUrl | default "http://api-gateway.apps.svc.cluster.local:8080" | quote }}
-            - name: APOLLO_ROUTER_URL
-              value: {{ .Values.apolloRouterUrl | default "http://apollo-router.apps.svc.cluster.local:4000/graphql" | quote }}
+              value: {{ .Values.tusdUrl | quote }}
+            - name: NUXT_APOLLO_ROUTER_URL
+              value: {{ .Values.apolloRouterUrl | quote }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           livenessProbe:

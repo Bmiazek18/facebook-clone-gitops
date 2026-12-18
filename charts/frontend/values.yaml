@@ -16,20 +16,24 @@ resources:
   limits:
     cpu: 500m
     memory: 384Mi
-keycloakUrl: "https://auth.lab-bm.com"
 keycloak:
   publicUrl: "https://auth.lab-bm.com"
   internalUrl: "http://keycloak-service.apps.svc.cluster.local:8080"
 frontendUrl: "https://lab-bm.com"
 apiUrl: "https://api.lab-bm.com"
+uploadUrl: "https://upload.lab-bm.com/files/"
+cdnUrl: "https://cdn.lab-bm.com"
 otelEndpoint: "https://api.lab-bm.com/v1/traces"
 mqttUrl: "wss://mqtt.lab-bm.com"
 redis:
-  host: "redis.apps.svc.cluster.local"
-  port: "6379"
   url: "redis://redis.apps.svc.cluster.local:6379"
 apiGatewayUrl: "http://api-gateway.apps.svc.cluster.local:8080"
 tusdUrl: "http://api-gateway.apps.svc.cluster.local:8080"
+apolloRouterUrl: "http://apollo-router.apps.svc.cluster.local:4000/graphql"
+chatServiceUrl: "http://chat-service.apps.svc.cluster.local:8087"
+notificationServiceUrl: "http://notificationservice.apps.svc.cluster.local:8083"
+analyticsServiceUrl: "http://analytics-service.apps.svc.cluster.local:8095"
+marketplaceServiceUrl: "http://marketplace-service.apps.svc.cluster.local:8090"
 keyTransparency:
   auditorUrl: "https://api.lab-bm.com/key-transparency/auditor"
   auditorPublicKey: ""
