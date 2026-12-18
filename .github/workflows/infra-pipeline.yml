@@ -138,6 +138,14 @@ jobs:
           cd terraform
           terraform init -backend-config="endpoints={s3=\"${{ secrets.R2_ENDPOINT }}\"}"
 
+      - name: Prepare SSH Keypair for Terraform
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keygen -y -f ~/.ssh/id_rsa > ~/.ssh/id_rsa.pub
+          chmod 644 ~/.ssh/id_rsa.pub
+
       - name: Terraform Plan
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'plan') }}
         run: |
