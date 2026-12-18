@@ -34,6 +34,11 @@ on:
         required: false
         type: boolean
         default: false
+      deploy_azure:
+        description: 'Deploy Azure Key Transparency Auditor (Bicep)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: infra-deploy-${{ github.ref }}
@@ -46,9 +51,20 @@ jobs:
   validate:
     name: Lint & Validate
     runs-on: ubuntu-latest
+    outputs:
+      azure_changed: ${{ steps.filter.outputs.azure }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Detect Changed Paths
+        id: filter
+        if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            azure:
+              - 'azure/**'
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -80,6 +96,10 @@ jobs:
         run: |
           cd ansible
           ansible-playbook -i inventory.ini.example playbook.yml --syntax-check
+
+      - name: Validate Azure Bicep Template
+        run: |
+          az bicep build --file azure/e2ee-key-auditor.bicep
 
   # ========================================================
   # STAGE 2: Terraform Plan & Provisioning
@@ -256,3 +276,35 @@ jobs:
       - name: Verify ArgoCD Platform Applications
         run: |
           kubectl get applications -n argocd
+
+  # ========================================================
+  # STAGE 5: Azure Key Transparency Auditor Deployment
+  # ========================================================
+  azure-deploy:
+    name: Deploy Azure E2EE Key Auditor
+    needs: validate
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.deploy_azure == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.azure_changed == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy e2ee-key-auditor Bicep
+        run: |
+          az deployment group create \
+            --resource-group "${{ secrets.AZURE_RESOURCE_GROUP }}" \
+            --template-file azure/e2ee-key-auditor.bicep \
+            --parameters \
+              containerAppsEnvironmentId="${{ secrets.AZURE_CONTAINER_APPS_ENV_ID }}" \
+              image="${{ secrets.AZURE_AUDITOR_IMAGE }}" \
+              ktDirectoryUrl="${{ secrets.KT_DIRECTORY_URL }}" \
+              allowedOrigins="${{ secrets.KT_ALLOWED_ORIGINS }}" \
+              trustedInitialEpoch="${{ secrets.KT_TRUSTED_INITIAL_EPOCH }}" \
+              trustedInitialRootHash="${{ secrets.KT_TRUSTED_INITIAL_ROOT_HASH }}" \
+              trustedInitialVrfPublicKey="${{ secrets.KT_TRUSTED_INITIAL_VRF_PUBLIC_KEY }}" \
+              auditorSigningKeyHex="${{ secrets.KT_AUDITOR_SIGNING_KEY_HEX }}"
