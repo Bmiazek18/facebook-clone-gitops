@@ -37,7 +37,6 @@
         - "audit-log-maxage={{ k3s_audit_log_maxage }}"
       kube-controller-manager-arg:
         - "node-monitor-grace-period=20s"
-        - "pod-eviction-timeout=1m"
       kubelet-arg:
         - "protect-kernel-defaults=false"
         - "fail-swap-on=false"
