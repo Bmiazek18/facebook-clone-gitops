@@ -5,7 +5,7 @@
 # =========================================================================
 terraform {
   backend "s3" {
-    bucket                      = "terraform-state"
+    bucket                      = "homelab-terraform-state"
     key                         = "homelab/k3s-platform.tfstate"
     region                      = "auto"
     skip_credentials_validation = true
