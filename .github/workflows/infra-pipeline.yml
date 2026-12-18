@@ -7,6 +7,7 @@ on:
       - 'ansible/**'
       - 'azure/**'
       - 'k8s/**'
+      - '.github/workflows/infra-pipeline.yml'
     branches:
       - main
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'ansible/**'
       - 'azure/**'
       - 'k8s/**'
+      - '.github/workflows/infra-pipeline.yml'
     branches:
       - main
   workflow_dispatch:
@@ -46,12 +48,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.17.x"
+          terraform_version: "1.10.x"
 
       - name: Check Terraform Formatting
         run: |
@@ -65,7 +67,7 @@ jobs:
           terraform validate
 
       - name: Setup Python for Ansible
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
@@ -85,8 +87,11 @@ jobs:
   terraform:
     name: Terraform Provisioning
     needs: validate
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: [self-hosted, linux] # Runs inside homelab network (or runner with VPN/Tailscale access)
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     outputs:
       container_ip: ${{ steps.tf_outputs.outputs.container_ip }}
       wazuh_ip: ${{ steps.tf_outputs.outputs.wazuh_ip }}
@@ -94,12 +99,19 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
+
+      - name: Connect to Homelab via Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.17.x"
+          terraform_version: "1.10.x"
 
       - name: Terraform Init
         run: |
@@ -140,7 +152,6 @@ jobs:
           echo "wazuh_ip=$W_IP" >> "$GITHUB_OUTPUT"
           echo "proxmox_host_ip=$P_IP" >> "$GITHUB_OUTPUT"
 
-
       - name: Upload Generated Inventory Artifact
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply') }}
         uses: actions/upload-artifact@v4
@@ -154,11 +165,28 @@ jobs:
   ansible:
     name: Ansible Configuration
     needs: terraform
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply' && inputs.skip_ansible != true }}
-    runs-on: [self-hosted, linux]
+    if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply')) && inputs.skip_ansible != true }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
+
+      - name: Connect to Homelab via Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Setup Python for Ansible
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ansible
+        run: |
+          pip install ansible-core
+          ansible-galaxy collection install ansible.posix community.general
 
       - name: Download Inventory Artifact
         uses: actions/download-artifact@v4
@@ -187,7 +215,6 @@ jobs:
             fi
           done
 
-
       - name: Run Ansible Playbook
         run: |
           cd ansible
@@ -201,10 +228,26 @@ jobs:
   # ========================================================
   verify-cluster:
     name: Verify Cluster & GitOps
-    needs: ansible
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply' }}
-    runs-on: [self-hosted, linux]
+    needs: [terraform, ansible]
+    if: ${{ !cancelled() && needs.terraform.result == 'success' && (needs.ansible.result == 'success' || needs.ansible.result == 'skipped') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.terraform_action == 'apply')) }}
+    runs-on: ubuntu-latest
     steps:
+      - name: Connect to Homelab via Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG }}" > ~/.kube/config
+          chmod 600 ~/.kube/config
+
       - name: Verify K3s Node Status
         run: |
           kubectl get nodes -o wide
