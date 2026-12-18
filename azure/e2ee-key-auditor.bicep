@@ -95,8 +95,7 @@ resource auditorApp 'Microsoft.App/containerApps@2024-03-01' = {
       volumes: [
         {
           name: 'auditor-data'
-          storageType: 'AzureFile'
-          storageName: storageMountName
+          storageType: 'EmptyDir'
         }
       ]
       scale: {
