@@ -1,141 +1,141 @@
 variable "proxmox_endpoint" {
   type        = string
-  description = "Adres API Proxmoxa"
+  description = "Proxmox API endpoint URL"
 }
 
-variable "proxmox_username" {
+variable "proxmox_api_token" {
   type        = string
-  description = "Użytkownik Proxmox"
-  default     = "root@pam"
-}
-
-variable "proxmox_password" {
-  type        = string
-  description = "Hasło do Proxmoxa"
+  description = "Proxmox API token in user@realm!tokenid=secret format"
   sensitive   = true
+}
+
+variable "proxmox_ssh_user" {
+  type        = string
+  description = "SSH user on the Proxmox host for Ansible inventory"
+  default     = "root"
 }
 
 variable "target_node" {
   type        = string
-  description = "Nazwa węzła Proxmox"
+  description = "Proxmox node name"
   default     = "pve"
 }
 
 variable "container_vm_id" {
   type        = number
-  description = "VM ID dla kontenera LXC z klastrem K3s"
+  description = "VM ID for the K3s cluster LXC container"
   default     = 400
 }
 
 variable "container_hostname" {
   type        = string
-  description = "Hostname kontenera LXC z klastrem K3s"
+  description = "Hostname for the K3s cluster LXC container"
   default     = "k8s-platform-01"
 }
 
 variable "container_ip" {
   type        = string
-  description = "Statyczny adres IP dla węzła K3s (z maską CIDR)"
+  description = "Static IP address for the K3s node (with CIDR mask)"
   default     = "192.168.1.200/24"
 }
 
 variable "container_cores" {
   type        = number
-  description = "Liczba rdzeni CPU przydzielonych do kontenera LXC"
-  default     = 12
+  description = "Number of CPU cores allocated to the LXC container"
+  default     = 8
 }
 
 variable "container_memory" {
   type        = number
-  description = "Pamięć RAM (MB) przydzielona do kontenera LXC (28 GB = 28672 MB)"
-  default     = 28672
+  description = "RAM (MB) allocated to the LXC container (26 GB = 26624 MB)"
+  default     = 26624
 }
 
 variable "container_swap" {
   type        = number
-  description = "Pamięć SWAP (MB) przydzielona do kontenera LXC"
+  description = "SWAP memory (MB) allocated to the LXC container"
   default     = 8192
 }
 
 variable "container_datastore_id" {
   type        = string
-  description = "Identyfikator magazynu danych w Proxmox (datastore) dla dysku LXC"
+  description = "Proxmox datastore ID for the LXC root disk"
   default     = "local-lvm"
 }
 
 variable "container_disk_size" {
   type        = number
-  description = "Rozmiar dysku (GB) przydzielonego do kontenera LXC"
+  description = "Disk size (GB) allocated to the LXC container"
   default     = 100
 }
 
 variable "container_network_bridge" {
   type        = string
-  description = "Mostek sieciowy Proxmox przypisany do interfejsu eth0"
+  description = "Proxmox network bridge attached to interface eth0"
   default     = "vmbr0"
 }
 
 variable "gateway_ip" {
   type        = string
-  description = "Brama domyślna (IP routera)"
+  description = "Default gateway (router IP)"
   default     = "192.168.1.1"
 }
 
 variable "debian_template" {
   type        = string
-  description = "Nazwa pliku szablonu Debian 13 w Proxmox"
+  description = "Debian 13 LXC template file identifier in Proxmox"
   default     = "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
 }
 
 variable "container_root_password" {
   type        = string
-  description = "Hasło roota ustawiane podczas inicjalizacji kontenera"
+  description = "Root password set during LXC container initialization"
   sensitive   = true
 }
 
 variable "ssh_public_key" {
   type        = string
-  description = "Ścieżka do klucza publicznego SSH"
+  description = "Path to the SSH public key"
   default     = "~/.ssh/id_rsa.pub"
 }
 
 variable "ssh_private_key" {
   type        = string
-  description = "Ścieżka do klucza prywatnego SSH"
+  description = "Path to the SSH private key"
   default     = "~/.ssh/id_rsa"
 }
 
 variable "cloudflare_tunnel_token" {
-  description = "Token tunelu Cloudflare używany przez cloudflared run --token"
+  description = "Cloudflare Tunnel token used by cloudflared run --token"
   type        = string
   sensitive   = true
 }
 
 variable "github_repo_url" {
-  description = "URL repozytorium Git używanego przez Argo CD"
+  description = "Git repository URL used by Argo CD"
   type        = string
   default     = "https://github.com/Bmiazek18/Facebook-clone.git"
 }
 
 variable "github_repo_username" {
-  description = "Login GitHub używany przez Argo CD do prywatnego repo"
+  description = "GitHub username used by Argo CD for private repository access"
   type        = string
 }
 
 variable "github_repo_password" {
-  description = "Token GitHub/PAT używany przez Argo CD do prywatnego repo"
+  description = "GitHub token/PAT used by Argo CD for private repository access"
   type        = string
   sensitive   = true
 }
 
 variable "enable_gpu_passthrough" {
-  description = "Włącz przekazywanie karty NVIDIA RTX 3070 do kontenera LXC i K3s"
+  description = "Enable NVIDIA RTX 3070 GPU passthrough to the LXC container and K3s"
   type        = bool
   default     = true
 }
 
 variable "proxmox_host_ip" {
-  description = "Adres IP hosta Proxmox do konfiguracji GPU przez SSH (opcjonalny, domyślnie IP z endpointu)"
+  description = "Proxmox host IP address for GPU setup over SSH (optional, defaults to endpoint IP)"
   type        = string
   default     = ""
 }
@@ -145,49 +145,48 @@ variable "proxmox_host_ip" {
 # ==========================================
 variable "enable_wazuh" {
   type        = bool
-  description = "Włącz dedykowany kontener LXC dla Wazuh SIEM/XDR Server"
+  description = "Enable dedicated LXC container for the Wazuh SIEM/XDR server"
   default     = true
 }
 
 variable "wazuh_vm_id" {
   type        = number
-  description = "VM ID dla kontenera LXC z serwerem Wazuh SIEM"
+  description = "VM ID for the Wazuh SIEM LXC container"
   default     = 410
 }
 
 variable "wazuh_hostname" {
   type        = string
-  description = "Hostname kontenera LXC z serwerem Wazuh"
+  description = "Hostname for the Wazuh server LXC container"
   default     = "wazuh-siem-01"
 }
 
 variable "wazuh_ip" {
   type        = string
-  description = "Statyczny adres IP dla serwera Wazuh (z maską CIDR)"
+  description = "Static IP address for the Wazuh server (with CIDR mask)"
   default     = "192.168.1.210/24"
 }
 
 variable "wazuh_cores" {
   type        = number
-  description = "Liczba rdzeni CPU dla kontenera Wazuh"
+  description = "Number of CPU cores for the Wazuh container"
   default     = 2
 }
 
 variable "wazuh_memory" {
   type        = number
-  description = "Pamięć RAM (MB) przydzielona do kontenera Wazuh (4 GB = 4096 MB)"
+  description = "RAM (MB) allocated to the Wazuh container (4 GB = 4096 MB)"
   default     = 4096
 }
 
 variable "wazuh_swap" {
   type        = number
-  description = "Pamięć SWAP (MB) przydzielona do kontenera Wazuh (4 GB = 4096 MB)"
+  description = "SWAP memory (MB) allocated to the Wazuh container (4 GB = 4096 MB)"
   default     = 4096
 }
 
 variable "wazuh_disk_size" {
   type        = number
-  description = "Rozmiar dysku (GB) przydzielonego do kontenera Wazuh"
+  description = "Disk size (GB) allocated to the Wazuh container"
   default     = 40
 }
-

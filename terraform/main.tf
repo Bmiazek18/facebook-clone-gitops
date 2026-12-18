@@ -58,7 +58,7 @@ resource "proxmox_virtual_environment_container" "k3s_cluster" {
   }
 }
 
-# Dedykowany kontener LXC dla serwera Wazuh SIEM / XDR (4GB RAM + 4GB SWAP)
+# Dedicated LXC container for the Wazuh SIEM / XDR server (4GB RAM + 4GB SWAP)
 resource "proxmox_virtual_environment_container" "wazuh_server" {
   count     = var.enable_wazuh ? 1 : 0
   node_name = var.target_node
@@ -120,12 +120,12 @@ resource "proxmox_virtual_environment_container" "wazuh_server" {
   }
 }
 
-# Automatyczne wygenerowanie inventory dla Ansible po zakończeniu provisioning'u kontenera
+# Automatically generate Ansible inventory after container provisioning completes
 resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
   content  = <<-EOT
 [proxmox_host]
-pve_node ansible_host=${var.proxmox_host_ip != "" ? var.proxmox_host_ip : regex("https?://([^:/]+)", var.proxmox_endpoint)[0]} ansible_user=${var.proxmox_username != "" ? split("@", var.proxmox_username)[0] : "root"}
+pve_node ansible_host=${var.proxmox_host_ip != "" ? var.proxmox_host_ip : regex("https?://([^:/]+)", var.proxmox_endpoint)[0]} ansible_user=${var.proxmox_ssh_user}
 
 [k3s_node]
 k8s_node ansible_host=${split("/", var.container_ip)[0]} ansible_user=root

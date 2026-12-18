@@ -1,20 +1,33 @@
 # =========================================================================
-# Enterprise Remote State Backend (MinIO / AWS S3 / Ceph)
+# Remote State Backend (Cloudflare R2 - S3-Compatible + Native State Locking)
 # =========================================================================
-# Aby włączyć zdalny stan Terraform z blokadą (State Locking):
-# 1. Skopiuj ten plik jako backend.tf: cp backend.tf.example backend.tf
-# 2. Utwórz bucket "terraform-state" w MinIO na Proxmoxie
-# 3. Uruchom: terraform init -migrate-state
+# Setup:
+# 1. In Cloudflare Dashboard -> R2 Object Storage:
+#    - Create a private bucket named "terraform-state"
+#    - Create an R2 API Token (Object Read & Write for "terraform-state")
+# 2. Copy this file: cp backend.tf.example backend.tf
+# 3. Replace <CLOUDFLARE_ACCOUNT_ID> below with your Cloudflare Account ID
+# 4. Export R2 credentials in your shell:
+#      export AWS_ACCESS_KEY_ID="<R2_ACCESS_KEY_ID>"
+#      export AWS_SECRET_ACCESS_KEY="<R2_SECRET_ACCESS_KEY>"
+# 5. Migrate state: terraform init -migrate-state
 
 terraform {
   backend "s3" {
-    bucket                      = "terraform-state"
-    key                         = "homelab/k3s-platform.tfstate"
-    region                      = "main"
-    endpoint                    = "http://192.168.0.200:9000" # Adres instancji MinIO
+    bucket = "terraform-state"
+    key    = "homelab/k3s-platform.tfstate"
+    region = "auto"
+
+    endpoints = {
+      s3 = "https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com"
+    }
+
+    use_lockfile                = true
     skip_credentials_validation = true
     skip_metadata_api_check     = true
     skip_region_validation      = true
-    force_path_style            = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
+    use_path_style              = true
   }
 }

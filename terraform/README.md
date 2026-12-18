@@ -31,11 +31,26 @@ Aktualny chart w `charts/backend/templates/api-gateway.yaml` realizuje model brz
 
 ## Uruchomienie Terraform
 
+1. Utwórz `terraform.tfvars` z wymaganymi zmiennymi (m.in. `proxmox_endpoint`, `proxmox_api_token`, `container_root_password`, `cloudflare_tunnel_token`, `github_repo_username`, `github_repo_password`).
+   - Do Proxmoxa użyj dedykowanego tokenu API (`user@realm!tokenid=secret`) zamiast hasła `root@pam`.
+2. Uruchom provisioning na stanie lokalnym:
+
 ```bash
-cp terraform.tfvars.example terraform.tfvars
 terraform init
 terraform plan
 terraform apply
 ```
 
-Nie commituj `terraform.tfvars`, lokalnego stanu ani tokenu Tunnel. Sekrety przekazuj przez Ansible Vault lub zewnetrzny secret manager.
+### Zdalny stan w Cloudflare R2 (opcjonalnie / zalecane)
+
+Po utworzeniu prywatnego bucketa `terraform-state` i tokenu R2 w Cloudflare Dashboard:
+
+```bash
+cp backend.tf.example backend.tf
+# ustaw Account ID w backend.tf, a następnie:
+export AWS_ACCESS_KEY_ID="<R2_ACCESS_KEY_ID>"
+export AWS_SECRET_ACCESS_KEY="<R2_SECRET_ACCESS_KEY>"
+terraform init -migrate-state
+```
+
+Nie commituj `terraform.tfvars`, `backend.tf`, lokalnego stanu (`*.tfstate`) ani kluczy API. Sekrety przekazuj przez zmienne środowiskowe (`TF_VAR_*`), Ansible Vault lub HashiCorp Vault.
