@@ -1,0 +1,15 @@
+---
+- name: Remove host isolation rules
+  hosts: "{{ target_host }}"
+  become: true
+
+  tasks:
+    - name: Remove WAZUH-ISOLATION rules from INPUT and OUTPUT
+      ansible.builtin.shell: |
+        iptables -w -S INPUT | grep "WAZUH-ISOLATION" | sed 's/^-A /-D /' | while IFS= read -r rule; do
+          eval iptables -w $rule
+        done
+        iptables -w -S OUTPUT | grep "WAZUH-ISOLATION" | sed 's/^-A /-D /' | while IFS= read -r rule; do
+          eval iptables -w $rule
+        done
+      changed_when: true
