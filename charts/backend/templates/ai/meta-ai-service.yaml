@@ -139,18 +139,29 @@ spec:
           {{- end }}
           resources:
             {{- toYaml .Values.metaAiResources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /chat-threads
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /chat-threads
               port: http
-            initialDelaySeconds: 60
+            initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /chat-threads
               port: http
-            initialDelaySeconds: 180
+            initialDelaySeconds: 30
             periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
       volumes:
         - name: meta-ai-data
           {{- if .Values.metaAiPersistence.enabled }}
