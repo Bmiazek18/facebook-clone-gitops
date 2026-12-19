@@ -24,7 +24,6 @@
       disable:
         - traefik
         - servicelb
-        - local-storage
         - metrics-server
       write-kubeconfig-mode: "0644"
       flannel-backend: "{{ 'none' if (k3s_enable_cilium | default(true) | bool) else k3s_flannel_backend }}"
