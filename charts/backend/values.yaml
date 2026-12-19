@@ -31,7 +31,7 @@ images:
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   contentEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-content-edge-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "49234880b8d94722ac43d5da77deb5bd00c4dc3b"
     pullPolicy: Always
   chatService:
     repository: ghcr.io/bmiazek18/facebook-clone-chat-service
@@ -45,7 +45,7 @@ images:
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   inferenceService:
     repository: ghcr.io/bmiazek18/facebook-clone-inference-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "49234880b8d94722ac43d5da77deb5bd00c4dc3b"
   analyticsService:
     repository: ghcr.io/bmiazek18/facebook-clone-analytics-service
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
