@@ -183,6 +183,8 @@ spec:
               value: /dev/stdout
             - name: KONG_PROXY_ERROR_LOG
               value: /dev/stderr
+            - name: KONG_NGINX_WORKER_PROCESSES
+              value: "2"
           ports:
             - containerPort: 8000
               name: proxy
@@ -194,7 +196,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 768Mi
           livenessProbe:
             httpGet:
               path: /status
