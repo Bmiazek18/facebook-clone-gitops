@@ -6,61 +6,61 @@ imageVerification:
 images:
   userService:
     repository: ghcr.io/bmiazek18/facebook-clone-user-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   userEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-user-edge-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   socialgraphService:
     repository: ghcr.io/bmiazek18/facebook-clone-socialgraph-service
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   videoAbrService:
     repository: ghcr.io/bmiazek18/facebook-clone-video-abr-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   searchService:
     repository: ghcr.io/bmiazek18/facebook-clone-search-service
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   notificationService:
     repository: ghcr.io/bmiazek18/facebook-clone-notification-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   apolloRouter:
     repository: ghcr.io/bmiazek18/facebook-clone-custom-apollo-router
-    tag: "latest"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
     pullPolicy: Always
   feedService:
     repository: ghcr.io/bmiazek18/facebook-clone-feed-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   contentEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-content-edge-service
-    tag: "latest"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
     pullPolicy: Always
   chatService:
     repository: ghcr.io/bmiazek18/facebook-clone-chat-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   communicationEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-communication-edge-service
-    tag: "latest"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
     pullPolicy: Always
   linkguardService:
     repository: ghcr.io/bmiazek18/facebook-clone-linkguard-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   inferenceService:
     repository: ghcr.io/bmiazek18/facebook-clone-inference-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   analyticsService:
     repository: ghcr.io/bmiazek18/facebook-clone-analytics-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   recommendService:
     repository: ghcr.io/bmiazek18/facebook-clone-recommend-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   groupsService:
     repository: ghcr.io/bmiazek18/facebook-clone-groups-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   marketplaceService:
     repository: ghcr.io/bmiazek18/facebook-clone-marketplace-service
-    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   metaAiService:
     repository: ghcr.io/bmiazek18/facebook-clone-meta-ai-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   keyTransparencyService:
     repository: ghcr.io/bmiazek18/facebook-clone-key-transparency-service
     tag: "disabled-until-published"
@@ -84,10 +84,10 @@ images:
     tag: "v5.17.14"
   e2eeKeyService:
     repository: ghcr.io/bmiazek18/facebook-clone-e2ee-key-service
-    tag: 01405c816640dd7118e9527c6aa590f4f7f5ab21
+    tag: 96ade69fd50d6df27dfb747306199707b387fe05
   e2eeKeyAuditor:
     repository: ghcr.io/bmiazek18/facebook-clone-e2ee-key-auditor
-    tag: 01405c816640dd7118e9527c6aa590f4f7f5ab21
+    tag: 96ade69fd50d6df27dfb747306199707b387fe05
 imagePullPolicy: IfNotPresent
 postgresMtls:
   enabled: true

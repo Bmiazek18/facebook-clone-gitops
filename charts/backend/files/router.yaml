@@ -7,7 +7,16 @@ cors:
   allow_credentials: true
   policies:
     - origins:
-        - "https://lab-bm.com"
+        - "https://studio.apollographql.com"
+        - "https://sandbox.embed.apollographql.com"
+        - "https://embed.apollographql.com"
+        - "http://localhost:8090"
+        - "http://127.0.0.1:8090"
+        - "http://localhost:4000"
+        - "http://127.0.0.1:4000"
+        - "http://localhost:3000"
+        - "http://localhost:8080"
+        - "https://facebook-clone.local"
 
 sandbox:
   enabled: "${env.APOLLO_SANDBOX_ENABLED:-false}"
@@ -31,7 +40,7 @@ apq:
 plugins:
   custom.jwt_auth:
     jwks_url: "${env.KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/facebook/protocol/openid-connect/certs}"
-    issuer: "${env.KEYCLOAK_ISSUER}"
+    issuer: "${env.KEYCLOAK_ISSUER:-https://lab-bm.com/realms/facebook}"
     redis_url: "${env.REDIS_URL:-redis://redis:6379}"
 
 headers:

@@ -11,7 +11,7 @@ fn ctx_string(context, key) {
 }
 
 fn apply_verified_identity(request) {
-  // 1. ALWAYS strip any external client-supplied identity headers (anti-spoofing)
+  // 1. ZAWSZE wycinamy wszelkie zewnętrzne nagłówki tożsamości od klienta (anti-spoofing)
   if request.subgraph.headers.contains("x-user-id") {
     request.subgraph.headers.remove("x-user-id");
   }
@@ -25,17 +25,17 @@ fn apply_verified_identity(request) {
     request.subgraph.headers.remove("x-original-user-id");
   }
 
-  // 2. Read only verified fields injected by JwtAuthPlugin (Rust)
+  // 2. Odczytujemy wyłącznie zweryfikowane pola wstawione przez JwtAuthPlugin (Rust)
   let sub = ctx_string(request.context, "verified_user_id");
   if sub == "" {
-    // Anonymous request (no JWT) -> do not forward any identity headers
+    // Żądanie anonimowe (brak JWT) -> brak jakichkolwiek nagłówków tożsamości
     return;
   }
 
   let entity_type = ctx_string(request.context, "verified_entity_type");
   let page_id = ctx_string(request.context, "verified_page_id");
 
-  // 3. Page mode - strictly based on signed JWT claims
+  // 3. Tryb Strony (Page) - wyłącznie na podstawie podpisanych claimów w JWT
   if entity_type == "PAGE" || page_id != "" {
     let effective_actor = if page_id != "" { page_id } else { sub };
     request.subgraph.headers["x-user-id"] = effective_actor;
@@ -45,7 +45,7 @@ fn apply_verified_identity(request) {
     return;
   }
 
-  // 4. Standard user identity (USER)
+  // 4. Standardowa tożsamość użytkownika (USER)
   request.subgraph.headers["x-user-id"] = sub;
   request.subgraph.headers["x-actor-id"] = sub;
   request.subgraph.headers["x-entity-type"] = "USER";
