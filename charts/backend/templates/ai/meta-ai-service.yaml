@@ -112,10 +112,31 @@ spec:
                   name: backend-runtime-secrets
                   key: MINIO_SECRET_KEY
                   optional: true
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-user-app-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-user-app-secret
+                  key: password
+            - name: POSTGRES_DSN
+              {{- if .Values.postgresMtls.enabled }}
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql-user.apps.svc.cluster.local:5432/users_db?sslmode=require&sslcert=/etc/postgres-certs/tls.crt&sslkey=/etc/postgres-certs/tls.key&sslrootcert=/etc/postgres-certs/ca.crt"
+              {{- else }}
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgresql-user.apps.svc.cluster.local:5432/users_db"
+              {{- end }}
 
           volumeMounts:
             - name: meta-ai-data
               mountPath: /app/data
+          {{- if .Values.postgresMtls.enabled }}
+            - name: db-certs
+              mountPath: /etc/postgres-certs
+              readOnly: true
+          {{- end }}
           resources:
             {{- toYaml .Values.metaAiResources | nindent 12 }}
           readinessProbe:
@@ -138,6 +159,12 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+      {{- if .Values.postgresMtls.enabled }}
+        - name: db-certs
+          secret:
+            secretName: user-service-db-client-cert
+            defaultMode: 0600
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service
