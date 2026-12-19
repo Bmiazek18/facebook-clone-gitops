@@ -241,7 +241,7 @@ vllm:
     - --max-model-len
     - "1024"
     - --gpu-memory-utilization
-    - "0.88"
+    - "0.94"
     - --swap-space
     - "0"
     - --enforce-eager
