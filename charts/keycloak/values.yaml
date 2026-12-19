@@ -1,6 +1,6 @@
 keycloak:
   hostname: "auth.lab-bm.com"
-  image: "ghcr.io/bmiazek18/facebook-clone-keycloak:5e837c3f31fdd5b0a4eef0fe0d2fe879eb2f7059"
+  image: "ghcr.io/bmiazek18/facebook-clone-keycloak:f8f35f14b158df6c351a34741c47c15a37965c05"
   adminUser: "admin"
   replicaCount: 1
   servicePort: 8080
