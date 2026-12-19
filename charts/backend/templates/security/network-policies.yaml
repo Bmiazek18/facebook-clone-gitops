@@ -346,6 +346,9 @@ spec:
               - key: tier
                 operator: In
                 values: ["core"]
+        - podSelector:
+            matchLabels:
+              app: postgres-role-provisioner
       ports:
         - protocol: TCP
           port: 8123
@@ -409,6 +412,9 @@ spec:
               - key: tier
                 operator: In
                 values: ["core"]
+        - podSelector:
+            matchLabels:
+              app: postgres-role-provisioner
       ports:
         - protocol: TCP
           port: 7687
@@ -667,6 +673,9 @@ spec:
               - key: tier
                 operator: In
                 values: ["core"]
+        - podSelector:
+            matchLabels:
+              app: postgres-role-provisioner
       ports:
         - protocol: TCP
           port: 7700
