@@ -23,9 +23,9 @@ images:
     repository: ghcr.io/bmiazek18/facebook-clone-notification-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
   apolloRouter:
-    repository: ghcr.io/bmiazek18/facebook-clone-custom-apollo-router
-    tag: "latest"
-    pullPolicy: Always
+    repository: ghcr.io/apollographql/router
+    tag: "v2.17.0"
+    pullPolicy: IfNotPresent
   feedService:
     repository: ghcr.io/bmiazek18/facebook-clone-feed-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
