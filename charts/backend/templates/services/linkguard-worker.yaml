@@ -1,3 +1,4 @@
+{{- if and .Values.linkguardWorker .Values.linkguardWorker.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -49,3 +50,4 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 20
             timeoutSeconds: 5
+{{- end }}

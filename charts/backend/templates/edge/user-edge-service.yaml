@@ -46,6 +46,16 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: OTEL_EXPORTER_OTLP_ENDPOINT
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATA_REDIS_HOST
+            - name: SPRING_DATA_REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_DATA_REDIS_PORT
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+UseSerialGC -Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss256k"
           startupProbe:
