@@ -206,6 +206,11 @@ spec:
                 secretKeyRef:
                   name: backend-runtime-secrets
                   key: MQTT_PASSWORD
+            - name: SECURITY_WEBHOOK_KEYCLOAK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: SECURITY_WEBHOOK_KEYCLOAK_SECRET
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               valueFrom:
                 configMapKeyRef:
