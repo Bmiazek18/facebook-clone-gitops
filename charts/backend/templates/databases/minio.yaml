@@ -39,7 +39,7 @@ metadata:
   name: minio
   namespace: apps
 spec:
-  image: minio/minio:RELEASE.2024-01-28T22-35-53Z
+  image: cgr.dev/chainguard/minio:latest
   imagePullPolicy: {{ .Values.imagePullPolicy }}
   configuration:
     name: minio-creds-secret
