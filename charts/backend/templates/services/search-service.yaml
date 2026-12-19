@@ -52,6 +52,11 @@ spec:
                 configMapKeyRef:
                   name: backend-runtime-config
                   key: USER_SERVICE_GRPC_ADDRESS
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-runtime-config
+                  key: SPRING_KAFKA_BOOTSTRAP_SERVERS
             - name: SENTRY_DSN
               valueFrom:
                 secretKeyRef:
