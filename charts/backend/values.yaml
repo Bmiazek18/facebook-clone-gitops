@@ -12,13 +12,13 @@ images:
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
   socialgraphService:
     repository: ghcr.io/bmiazek18/facebook-clone-socialgraph-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   videoAbrService:
     repository: ghcr.io/bmiazek18/facebook-clone-video-abr-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
   searchService:
     repository: ghcr.io/bmiazek18/facebook-clone-search-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   notificationService:
     repository: ghcr.io/bmiazek18/facebook-clone-notification-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
@@ -48,7 +48,7 @@ images:
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
   analyticsService:
     repository: ghcr.io/bmiazek18/facebook-clone-analytics-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   recommendService:
     repository: ghcr.io/bmiazek18/facebook-clone-recommend-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
@@ -143,7 +143,6 @@ config:
   CLAMAV_HOST: "clamav"
   CLAMAV_PORT: "3310"
   SENTRY_ENVIRONMENT: production
-
 minioClamavScanner:
   enabled: true
   schedule: "*/10 * * * *"
