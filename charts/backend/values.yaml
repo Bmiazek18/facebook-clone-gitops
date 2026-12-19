@@ -28,14 +28,14 @@ images:
     pullPolicy: Always
   feedService:
     repository: ghcr.io/bmiazek18/facebook-clone-feed-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   contentEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-content-edge-service
     tag: "latest"
     pullPolicy: Always
   chatService:
     repository: ghcr.io/bmiazek18/facebook-clone-chat-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   communicationEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-communication-edge-service
     tag: "latest"
@@ -48,16 +48,16 @@ images:
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
   analyticsService:
     repository: ghcr.io/bmiazek18/facebook-clone-analytics-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   recommendService:
     repository: ghcr.io/bmiazek18/facebook-clone-recommend-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   groupsService:
     repository: ghcr.io/bmiazek18/facebook-clone-groups-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   marketplaceService:
     repository: ghcr.io/bmiazek18/facebook-clone-marketplace-service
-    tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
+    tag: "9658dde1d2c6f3cc65b612d29d7bf08d4af41039"
   metaAiService:
     repository: ghcr.io/bmiazek18/facebook-clone-meta-ai-service
     tag: "f8f35f14b158df6c351a34741c47c15a37965c05"
