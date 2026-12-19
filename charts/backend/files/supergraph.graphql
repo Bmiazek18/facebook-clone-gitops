@@ -1276,7 +1276,7 @@ type Post
   media: [PostMedia!]! @join__field(graph: FEED)
 
   """Whether post was authored anonymously in group setting"""
-  isAnonymous: Boolean @join__field(graph: FEED)
+  isAnonymous: Boolean @join__field(graph: FEED) @join__field(graph: USERS, external: true)
 
   """Whether this post represents a birthday celebration or greeting"""
   isBirthday: Boolean @join__field(graph: FEED)
