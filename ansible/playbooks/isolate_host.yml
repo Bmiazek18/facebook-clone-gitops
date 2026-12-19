@@ -1,0 +1,65 @@
+---
+- name: Isolate compromised host (keep SSH and Wazuh Manager access)
+  hosts: "{{ target_host }}"
+  become: true
+  vars:
+    admin_ip: "192.168.1.204"
+    wazuh_manager_ip: "192.168.1.210"
+
+  tasks:
+    - name: Allow loopback interface
+      ansible.builtin.iptables:
+        chain: INPUT
+        in_interface: lo
+        jump: ACCEPT
+        comment: "WAZUH-ISOLATION: allow loopback"
+
+    - name: Allow loopback output
+      ansible.builtin.iptables:
+        chain: OUTPUT
+        out_interface: lo
+        jump: ACCEPT
+        comment: "WAZUH-ISOLATION: allow loopback out"
+
+    - name: Allow established and related connections
+      ansible.builtin.iptables:
+        chain: "{{ item }}"
+        ctstate: ESTABLISHED,RELATED
+        jump: ACCEPT
+        comment: "WAZUH-ISOLATION: keep established"
+      loop:
+        - INPUT
+        - OUTPUT
+
+    - name: Allow SSH from trusted admin IP
+      ansible.builtin.iptables:
+        chain: INPUT
+        protocol: tcp
+        destination_port: 22
+        source: "{{ admin_ip }}"
+        jump: ACCEPT
+        comment: "WAZUH-ISOLATION: allow admin SSH"
+
+    - name: Allow outbound traffic to Wazuh Manager (ports 1514, 1515)
+      ansible.builtin.iptables:
+        chain: OUTPUT
+        protocol: tcp
+        destination: "{{ wazuh_manager_ip }}"
+        destination_port: "{{ item }}"
+        jump: ACCEPT
+        comment: "WAZUH-ISOLATION: allow Wazuh Manager"
+      loop:
+        - 1514
+        - 1515
+
+    - name: Drop all other incoming traffic
+      ansible.builtin.iptables:
+        chain: INPUT
+        jump: DROP
+        comment: "WAZUH-ISOLATION: drop all in"
+
+    - name: Drop all other outgoing traffic
+      ansible.builtin.iptables:
+        chain: OUTPUT
+        jump: DROP
+        comment: "WAZUH-ISOLATION: drop all out"
