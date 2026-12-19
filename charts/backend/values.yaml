@@ -48,16 +48,16 @@ images:
     tag: "49234880b8d94722ac43d5da77deb5bd00c4dc3b"
   analyticsService:
     repository: ghcr.io/bmiazek18/facebook-clone-analytics-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "ccfd52ade6ce4c98a845b429131e2f0377ef5f10"
   recommendService:
     repository: ghcr.io/bmiazek18/facebook-clone-recommend-service
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
   groupsService:
     repository: ghcr.io/bmiazek18/facebook-clone-groups-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "ccfd52ade6ce4c98a845b429131e2f0377ef5f10"
   marketplaceService:
     repository: ghcr.io/bmiazek18/facebook-clone-marketplace-service
-    tag: "96ade69fd50d6df27dfb747306199707b387fe05"
+    tag: "ccfd52ade6ce4c98a845b429131e2f0377ef5f10"
   metaAiService:
     repository: ghcr.io/bmiazek18/facebook-clone-meta-ai-service
     tag: "96ade69fd50d6df27dfb747306199707b387fe05"
