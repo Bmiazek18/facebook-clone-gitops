@@ -129,6 +129,30 @@
     <location>/var/lib/rancher/k3s/server/logs/audit.log</location>
   </localfile>
 
+  <!-- Falco eBPF Runtime Security Alerts -->
+  <localfile>
+    <log_format>json</log_format>
+    <location>/var/log/falco_alerts.json</location>
+    <only-future-events>yes</only-future-events>
+  </localfile>
+
+  <!-- Keycloak, Apollo Router & API Gateway Pod Logs (Auth & WAF/Rate-limit visibility) -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/pods/apps_keycloak-*/*/*.log</location>
+    <only-future-events>yes</only-future-events>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/pods/apps_apollo-router-*/*/*.log</location>
+    <only-future-events>yes</only-future-events>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/pods/apps_api-gateway-*/*/*.log</location>
+    <only-future-events>yes</only-future-events>
+  </localfile>
+
   <!-- Container Lifecycle & Exec Monitoring (Docker) -->
   <wodle name="docker-listener">
     <disabled>yes</disabled>

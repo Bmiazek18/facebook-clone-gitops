@@ -111,6 +111,19 @@
         </active-response>
   notify: Restart wazuh-manager
 
+- name: Ensure Wazuh Vulnerability Detection is enabled (24h feed interval)
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '</ossec_config>'
+    marker: "  <!-- {mark} ANSIBLE MANAGED VULNERABILITY DETECTION -->"
+    block: |2
+        <vulnerability-detection>
+          <enabled>yes</enabled>
+          <index-status>yes</index-status>
+          <feed-update-interval>24h</feed-update-interval>
+        </vulnerability-detection>
+  notify: Restart wazuh-manager
+
 - name: Check for generated Wazuh passwords file
   ansible.builtin.stat:
     path: "{{ wazuh_admin_password_file }}"

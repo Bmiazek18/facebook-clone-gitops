@@ -9,7 +9,12 @@
     container.id != host and
     proc.name in (bash, sh, zsh, ksh, csh) and
     evt.type = execve and
-    not proc.pname in (containerd-shim, containerd-shim-runc-v2, docker-runc)
+    not proc.pname in (containerd-shim, containerd-shim-runc-v2, docker-runc, kubelet) and
+    not container.image.repository contains "frapsoft/openssl" and
+    not container.image.repository contains "flyway" and
+    not k8s.ns.name in (kube-system, argocd, cilium-spire) and
+    not proc.cmdline contains "init-postgres-certs" and
+    not proc.cmdline contains "kill -0"
   output: >
     SECURITY ALERT: Interactive shell spawned in container
     (user=%user.name user_loginuid=%user.loginuid container_id=%container.id
@@ -24,7 +29,8 @@
     container.id != host and
     fd.name startswith "/var/run/secrets/kubernetes.io/serviceaccount/token" and
     evt.type in (open, openat) and
-    not proc.name in (pause, kubelet, coredns)
+    not proc.name in (pause, kubelet, coredns, k3s-pod-healer, argocd-application-controller) and
+    not k8s.ns.name in (kube-system, argocd, external-secrets, cert-manager, cilium-spire)
   output: >
     SECURITY ALERT: Unauthorized read of K8s ServiceAccount token
     (user=%user.name container_id=%container.id container_name=%container.name
