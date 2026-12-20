@@ -23,7 +23,7 @@ frontendUrl: "https://lab-bm.com"
 apiUrl: "https://api.lab-bm.com"
 uploadUrl: "https://upload.lab-bm.com/files/"
 cdnUrl: "https://cdn.lab-bm.com"
-otelEndpoint: "https://api.lab-bm.com/v1/traces"
+otelEndpoint: "/v1/traces"
 mqttUrl: "wss://mqtt.lab-bm.com"
 redis:
   url: "redis://redis.apps.svc.cluster.local:6379"

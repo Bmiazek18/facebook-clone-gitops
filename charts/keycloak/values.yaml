@@ -1,5 +1,5 @@
 keycloak:
-  hostname: "auth.lab-bm.com"
+  hostname: "https://auth.lab-bm.com"
   image: "ghcr.io/bmiazek18/facebook-clone-keycloak:96ade69fd50d6df27dfb747306199707b387fe05"
   adminUser: "admin"
   replicaCount: 1

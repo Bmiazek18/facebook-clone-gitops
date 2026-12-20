@@ -47,6 +47,13 @@ data:
         paths:
         - /api/ai/
         strip_path: true
+    - name: otel-collector
+      url: http://otel-collector.apps.svc.cluster.local:4318
+      routes:
+      - name: otel-traces-route
+        paths:
+        - /v1/traces
+        strip_path: false
     plugins:
     - name: request-transformer
       config:
@@ -96,6 +103,9 @@ data:
         - Content-Type
         - Authorization
         - x-request-id
+        - traceparent
+        - tracestate
+        - baggage
         exposed_headers:
         - Content-Length
         - Location
