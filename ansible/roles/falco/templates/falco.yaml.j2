@@ -9,6 +9,10 @@ rules_files:
   - /etc/falco/rules.d
 
 watch_config_files: true
+plugins:
+  - name: container
+    library_path: /usr/share/falco/plugins/libcontainer.so
+load_plugins: [container]
 
 time_format_iso_8601: true
 priority: {{ falco_priority }}
@@ -43,13 +47,3 @@ outputs_queue:
 
 base_syscalls:
   repair: true
-
-container_engines:
-  docker:
-    enabled: false
-  containerd:
-    enabled: true
-    socket: /run/k3s/containerd/containerd.sock
-  cri:
-    enabled: true
-    socket: /run/k3s/containerd/containerd.sock

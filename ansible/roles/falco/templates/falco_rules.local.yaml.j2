@@ -49,7 +49,8 @@
      container.image.repository contains "qdrant") and
     evt.type = connect and
     evt.dir = < and
-    not fd.rip in (127.0.0.1, 10.42.0.0/16, 10.43.0.0/16, 100.64.0.0/10, 192.168.0.0/16)
+    not fd.rip == 127.0.0.1 and
+    not fd.snet in (10.0.0.0/8, 100.64.0.0/10, 192.168.0.0/16)
   output: >
     CRITICAL SECURITY ALERT: Database pod attempted outbound external network connection
     (container=%container.name image=%container.image.repository ip=%fd.rip port=%fd.rport
