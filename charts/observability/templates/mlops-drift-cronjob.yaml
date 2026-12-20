@@ -1,0 +1,121 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: mlops-drift-check
+  namespace: {{ .Values.namespace | default "apps" }}
+  labels:
+    app: mlops-drift-check
+    tier: mlops
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: mlops-drift-check
+            tier: mlops
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: evidently-drift
+            image: python:3.11-slim
+            env:
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: CLICKHOUSE_USER
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-runtime-secrets
+                  key: CLICKHOUSE_PASSWORD
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.apps.svc.cluster.local:5000"
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: 500m
+                memory: 768Mi
+            command:
+            - sh
+            - -c
+            - |
+              pip install --no-cache-dir -q evidently==0.4.39 pandas==2.2.3 mlflow-skinny==2.17.2 && python3 - << 'EOF'
+              import io, json, os, sys, urllib.parse, urllib.request
+              import pandas as pd
+              import mlflow
+              from evidently.report import Report
+              from evidently.metric_preset import DataDriftPreset
+
+              ch_url = "http://clickhouse-analytics.apps.svc.cluster.local:8123/"
+              ch_user = os.environ.get("CLICKHOUSE_USER", "default")
+              ch_pass = os.environ.get("CLICKHOUSE_PASSWORD", "")
+
+              def query_ch(sql):
+                  params = urllib.parse.urlencode({"user": ch_user, "password": ch_pass, "query": sql})
+                  req = urllib.request.Request(f"{ch_url}?{params}")
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      text = resp.read().decode("utf-8", errors="replace").strip()
+                  return pd.read_csv(io.StringIO(text)) if text else pd.DataFrame()
+
+              cols = (
+                  "total_dwell_time_ms, interaction_count, video_completion_percent, "
+                  "has_reaction, has_comment, has_share, is_saved, is_skipped"
+              )
+              ref_df = query_ch(
+                  f"SELECT {cols} FROM analytics_db.user_item_interactions "
+                  "WHERE last_interacted_at >= now() - INTERVAL 14 DAY "
+                  "AND last_interacted_at < now() - INTERVAL 1 DAY "
+                  "LIMIT 5000 FORMAT CSVWithNames"
+              )
+              cur_df = query_ch(
+                  f"SELECT {cols} FROM analytics_db.user_item_interactions "
+                  "WHERE last_interacted_at >= now() - INTERVAL 1 DAY "
+                  "LIMIT 5000 FORMAT CSVWithNames"
+              )
+
+              if len(ref_df) < 20 or len(cur_df) < 20:
+                  print(json.dumps({
+                      "event": "mlops_drift_skipped",
+                      "reason": "insufficient_rows",
+                      "ref_rows": len(ref_df),
+                      "cur_rows": len(cur_df),
+                  }))
+                  sys.exit(0)
+
+              report = Report(metrics=[DataDriftPreset()])
+              report.run(reference_data=ref_df, current_data=cur_df)
+              report.save_html("/tmp/drift_report.html")
+              res = report.as_dict()
+              drift_metrics = res["metrics"][0]["result"]
+              dataset_drift = int(bool(drift_metrics.get("dataset_drift", False)))
+              drift_share = float(drift_metrics.get("share_of_drifted_columns", 0.0))
+
+              print(json.dumps({
+                  "event": "mlops_drift_summary",
+                  "dataset_drift": dataset_drift,
+                  "share_of_drifted_columns": drift_share,
+                  "ref_rows": len(ref_df),
+                  "cur_rows": len(cur_df),
+              }))
+
+              mlflow.set_tracking_uri(os.environ["MLFLOW_TRACKING_URI"])
+              mlflow.set_experiment("mlops-data-drift")
+              with mlflow.start_run():
+                  mlflow.log_metric("dataset_drift", dataset_drift)
+                  mlflow.log_metric("share_of_drifted_columns", drift_share)
+                  mlflow.log_metric("ref_rows", len(ref_df))
+                  mlflow.log_metric("cur_rows", len(cur_df))
+                  mlflow.log_artifact("/tmp/drift_report.html")
+              EOF
