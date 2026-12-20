@@ -39,6 +39,9 @@
         name: falco
         state: present
         update_cache: yes
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        FALCO_FRONTEND: noninteractive
 
 - name: Deploy Falco Core Configuration (Modern eBPF Engine)
   ansible.builtin.template:
@@ -70,6 +73,6 @@
 
 - name: Ensure Falco service is enabled and started
   ansible.builtin.systemd:
-    name: falco
+    name: falco-modern-bpf
     state: started
     enabled: yes

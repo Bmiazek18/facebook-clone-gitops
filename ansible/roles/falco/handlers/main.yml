@@ -1,5 +1,5 @@
 ---
 - name: Restart falco
   ansible.builtin.systemd:
-    name: falco
+    name: falco-modern-bpf
     state: restarted

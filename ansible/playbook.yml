@@ -30,6 +30,10 @@
       when: enable_wazuh_agent | default(true) | bool
       tags: [security, wazuh, wazuh_agent]
 
+    - role: falco
+      when: enable_falco | default(true) | bool
+      tags: [security, falco, ebpf]
+
     - role: tailscale
       vars:
         tailscale_advertise_routes: "192.168.1.0/24"
@@ -70,10 +74,6 @@
     - role: wazuh_agent
       when: enable_wazuh_agent | default(true) | bool
       tags: [security, wazuh, wazuh_agent]
-
-    - role: falco
-      when: enable_falco | default(true) | bool
-      tags: [security, falco, ebpf]
 
     - role: velero
       when: enable_velero | default(true) | bool
