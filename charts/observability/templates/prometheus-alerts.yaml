@@ -97,3 +97,50 @@ data:
             annotations:
               summary: "HikariCP connection pool in {{ "{{ $labels.application }}" }} near saturation (> 85%)"
               description: "Active database connections account for {{ "{{ $value | humanizePercentage }}" }} of the pool."
+
+      - name: mlops-llm-and-gpu-alerts
+        rules:
+          - alert: VllmDown
+            expr: up{job="vllm"} == 0
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "vLLM inference server is unreachable"
+              description: "Prometheus cannot scrape vLLM /metrics for over 2 minutes."
+
+          - alert: VllmKvCacheHigh
+            expr: vllm:gpu_cache_usage_perc > 0.90
+            for: 3m
+            labels:
+              severity: warning
+            annotations:
+              summary: "vLLM KV-cache utilization above 90%"
+              description: "KV-cache usage is {{ "{{ $value | humanizePercentage }}" }}; requests may start queuing."
+
+          - alert: VllmRequestsWaitingHigh
+            expr: vllm:num_requests_waiting > 5
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "vLLM request queue backlog (> 5 waiting)"
+              description: "Currently {{ "{{ $value }}" }} requests are waiting for GPU slots."
+
+          - alert: GpuTemperatureHigh
+            expr: nvidia_smi_temperature_gpu > 83
+            for: 3m
+            labels:
+              severity: warning
+            annotations:
+              summary: "NVIDIA RTX 3070 temperature above 83C"
+              description: "Current GPU temperature is {{ "{{ $value }}" }}C."
+
+          - alert: GpuVramNearFull
+            expr: (nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes) > 0.95
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "NVIDIA RTX 3070 VRAM usage above 95%"
+              description: "VRAM utilization is {{ "{{ $value | humanizePercentage }}" }}."

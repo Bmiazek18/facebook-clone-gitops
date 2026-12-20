@@ -1,0 +1,141 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "GPU Utilization (%)",
+      "type": "gauge",
+      "targets": [
+        { "expr": "nvidia_smi_utilization_gpu_ratio * 100", "refId": "A" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "title": "GPU VRAM Usage (%)",
+      "type": "gauge",
+      "targets": [
+        { "expr": "(nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes) * 100", "refId": "A" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "title": "vLLM KV-Cache Usage (%)",
+      "type": "gauge",
+      "targets": [
+        { "expr": "vllm:gpu_cache_usage_perc * 100", "refId": "A" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "title": "GPU Temperature & Power",
+      "type": "stat",
+      "targets": [
+        { "expr": "nvidia_smi_temperature_gpu", "legendFormat": "Temp (C)", "refId": "A" },
+        { "expr": "nvidia_smi_power_draw_watts", "legendFormat": "Power (W)", "refId": "B" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes" }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "id": 5,
+      "title": "RTX 3070 VRAM Used vs Total",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "nvidia_smi_memory_used_bytes", "legendFormat": "VRAM Used", "refId": "A" },
+        { "expr": "nvidia_smi_memory_total_bytes", "legendFormat": "VRAM Total", "refId": "B" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "id": 6,
+      "title": "vLLM Running vs Waiting Requests",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "vllm:num_requests_running", "legendFormat": "Running", "refId": "A" },
+        { "expr": "vllm:num_requests_waiting", "legendFormat": "Waiting", "refId": "B" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "id": 7,
+      "title": "vLLM Token Throughput (tokens/sec)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(vllm:generation_tokens_total[1m])", "legendFormat": "Generation tok/s", "refId": "A" },
+        { "expr": "rate(vllm:prompt_tokens_total[1m])", "legendFormat": "Prompt tok/s", "refId": "B" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "s" }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "id": 8,
+      "title": "vLLM Latency (TTFT p95 & E2E p95)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(vllm:time_to_first_token_seconds_bucket[5m])) by (le))", "legendFormat": "TTFT p95", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum(rate(vllm:e2e_request_latency_seconds_bucket[5m])) by (le))", "legendFormat": "E2E p95", "refId": "B" }
+      ]
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "tags": ["mlops", "vllm", "gpu"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "",
+  "title": "MLOps - vLLM & NVIDIA GPU",
+  "uid": "mlops-vllm-gpu",
+  "version": 1
+}
