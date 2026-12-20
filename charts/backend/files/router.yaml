@@ -41,7 +41,6 @@ plugins:
   custom.jwt_auth:
     jwks_url: "${env.KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/facebook/protocol/openid-connect/certs}"
     issuer: "${env.KEYCLOAK_ISSUER:-https://lab-bm.com/realms/facebook}"
-    audience: "account"
     redis_url: "${env.REDIS_URL:-redis://redis:6379}"
 
 headers:
