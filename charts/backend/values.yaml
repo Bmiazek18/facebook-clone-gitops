@@ -28,7 +28,7 @@ images:
     pullPolicy: Always
   feedService:
     repository: ghcr.io/bmiazek18/facebook-clone-feed-service
-    tag: "355c34be8df60a00d0ae967d0d6acb4984a5a631"
+    tag: "e80fef4738a4a213aaaff2fdf50808f54e5c957d"
   contentEdgeService:
     repository: ghcr.io/bmiazek18/facebook-clone-content-edge-service
     tag: "49234880b8d94722ac43d5da77deb5bd00c4dc3b"
